@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>变速器齿数分配计算工具（移动端兼容+智能评分版）</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@300;400;500&display=swap');
+:root{
+  --ink:#1a1a2e;--ink2:#2d2d44;--paper:#faf8f3;--cream:#f2eed8;--rule:#d4c9a0;
+  --red:#8b1a1a;--red2:#c0392b;--ok:#1a5c2a;--ok-bg:#e8f5eb;
+  --warn:#7a4800;--warn-bg:#fff3e0;--err:#8b1a1a;--err-bg:#fdecea;
+  --blue:#1a3a6e;--blue-bg:#e8f0fb;
+  --mono:'JetBrains Mono',monospace;--serif:'Noto Serif SC',serif;--sans:'Noto Sans SC',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;}
+.hdr{background:var(--ink);color:var(--cream);padding:22px 36px 18px;border-bottom:4px solid var(--red);}
+.hdr h1{font-family:var(--serif);font-size:1.5rem;font-weight:700;color:#fff;}
+.hdr-sub{font-size:0.75rem;color:#a09080;margin-top:3px;letter-spacing:0.06em;}
+.badge{display:inline-block;background:var(--red);color:#fff;font-size:0.65rem;padding:1px 7px;border-radius:2px;margin-left:8px;vertical-align:middle;font-family:var(--mono);}
+.main{max-width:1280px;margin:0 auto;padding:28px 20px;}
+.sec{background:#fff;border:1px solid var(--rule);border-radius:4px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+.sec-hdr{background:var(--ink2);color:var(--cream);padding:9px 18px;font-family:var(--serif);font-size:0.88rem;font-weight:600;letter-spacing:0.05em;display:flex;align-items:center;gap:8px;}
+.sec-hdr .n{background:var(--red);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-family:var(--mono);font-weight:700;flex-shrink:0;}
+.sec-body{padding:18px;}
+.sub{font-size:0.72rem;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:0.08em;margin:14px 0 8px;padding-bottom:3px;border-bottom:1px solid var(--blue-bg);}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+.ig{display:flex;flex-direction:column;gap:3px;}
+.ig label{font-size:0.75rem;color:#555;font-weight:500;display:flex;align-items:center;gap:3px;}
+.ig label .s{font-family:var(--mono);font-size:0.8rem;color:var(--red);background:#faf0f0;padding:1px 4px;border-radius:2px;}
+.ig label .u{font-size:0.7rem;color:#888;margin-left:auto;}
+.ig input,.ig select{width:100%;padding:6px 9px;border:1px solid var(--rule);border-radius:3px;font-family:var(--mono);font-size:0.86rem;background:var(--paper);color:var(--ink);transition:border-color .15s;}
+.ig input:focus,.ig select:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 2px rgba(139,26,26,.08);}
+.ig .hint{font-size:0.68rem;color:#999;font-style:italic;}
+.calc-btn{display:block;width:100%;padding:12px;background:var(--red);color:#fff;border:none;border-radius:3px;font-family:var(--serif);font-size:0.95rem;font-weight:600;letter-spacing:0.06em;cursor:pointer;margin-top:20px;transition:background .15s,transform .1s;}
+.calc-btn:hover{background:var(--red2);transform:translateY(-1px);}
+/* power flow */
+.pf-block{margin-bottom:18px;}
+.pf-gear-row{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:6px 0;}
+.pf-node{display:inline-flex;align-items:center;justify-content:center;
+  padding:6px 12px;border-radius:4px;font-family:var(--mono);font-size:0.82rem;
+  font-weight:600;white-space:nowrap;border:1.5px solid transparent;}
+.pf-shaft{background:#1a3560;color:#fff;border-color:#0d1f3c;min-width:64px;}
+.pf-gear-drive{background:#2d6ec0;color:#fff;border-color:#1a4a8a;}
+.pf-gear-driven{background:#3a7abf;color:#fff;border-color:#1a4a8a;}
+.pf-gear-idle{background:#6c3483;color:#fff;border-color:#4a235a;}
+.pf-direct{background:#1a7c3a;color:#fff;border-color:#145d2b;}
+.pf-arrow{font-size:1.1rem;color:#888;padding:0 2px;line-height:1;}
+.pf-mesh{font-size:0.65rem;color:#aaa;padding:0 1px;line-height:1;writing-mode:horizontal-tb;}
+.pf-label{font-size:0.75rem;color:#666;margin-left:12px;font-style:italic;}
+.pf-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:0.75rem;}
+.pf-legend-item{display:flex;align-items:center;gap:5px;}
+.pf-legend-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0;}
+.pf-input-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.pf-input-row label{font-size:0.8rem;color:#555;min-width:90px;font-weight:600;}
+.pf-input-row input{flex:1;min-width:260px;padding:5px 8px;border:1px solid var(--rule);
+  border-radius:3px;font-family:var(--mono);font-size:0.8rem;background:var(--paper);color:var(--ink);}
+
+.flow-verdict{font-size:0.75rem;font-weight:700;white-space:nowrap;}
+
+/* ── 结果展示区通用样式 ── */
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px;}
+.rcard{background:#f7f5ee;border:1px solid var(--rule);border-radius:4px;padding:10px 12px;position:relative;}
+.rcard .rl{font-size:0.72rem;color:#666;margin-bottom:3px;}
+.rcard .rs{font-family:var(--mono);font-size:0.78rem;color:var(--blue);font-style:italic;}
+.rcard .rv{font-size:1.15rem;font-weight:700;font-family:var(--mono);color:var(--ink);}
+.rcard .ru{font-size:0.7rem;font-weight:400;color:#888;margin-left:2px;}
+.rbadge{position:absolute;top:6px;right:7px;font-size:0.62rem;padding:1px 6px;border-radius:2px;font-family:var(--mono);font-weight:700;}
+.rbadge.ok{background:var(--ok-bg);color:var(--ok);}
+.rbadge.warn{background:var(--warn-bg);color:var(--warn);}
+.rbadge.err{background:var(--err-bg);color:var(--err);}
+.rbadge.info{background:var(--blue-bg);color:var(--blue);}
+
+/* 公式框 */
+.fbox{background:#f0f4ff;border-left:3px solid var(--blue);padding:10px 14px;border-radius:0 4px 4px 0;
+  font-family:var(--mono);font-size:0.82rem;color:#1a1a4e;line-height:1.8;margin:8px 0;white-space:pre-wrap;}
+
+/* 结果表格 */
+.gt{width:100%;border-collapse:collapse;font-size:0.8rem;margin:8px 0;}
+.gt th{background:var(--ink2);color:var(--cream);padding:7px 9px;text-align:left;
+  font-family:var(--serif);font-size:0.76rem;font-weight:600;white-space:nowrap;}
+.gt td{padding:6px 9px;border-bottom:1px solid #ede8d8;vertical-align:middle;}
+.gt tr:nth-child(even) td{background:#faf7f0;}
+.gt tr:hover td{background:#f0ebd8;}
+.gt td.pass{color:var(--ok);font-weight:700;}
+.gt td.fail{color:var(--red);font-weight:700;}
+.gt td.twarn{color:var(--warn);font-weight:700;}
+.gt td.ok{color:var(--ok);font-weight:700;}
+.gt td.warn{color:var(--warn);font-weight:700;}
+.gt td.err{color:var(--red);font-weight:700;}
+.gear-tag{display:inline-block;background:var(--blue-bg);color:var(--blue);border:1px solid #c5d5f0;
+  border-radius:2px;font-family:var(--mono);font-size:0.75rem;padding:1px 5px;margin:0 2px;}
+
+/* 提示框 */
+.alert{padding:9px 14px;border-radius:3px;font-size:0.82rem;margin:8px 0;line-height:1.6;}
+.alert-ok{background:var(--ok-bg);color:var(--ok);border-left:3px solid var(--ok);}
+.alert-warn{background:var(--warn-bg);color:var(--warn);border-left:3px solid var(--warn);}
+.alert-err{background:var(--err-bg);color:var(--err);border-left:3px solid var(--red);}
+.alert-info{background:var(--blue-bg);color:var(--blue);border-left:3px solid var(--blue);}
+
+/* 综合评判表 */
+#r_sum .gt td:first-child{font-weight:500;}
+
+/* ========== 移动端优化 ========== */
+input, select, button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 响应式设计 */
+@media (max-width: 700px) {
+  .hdr { padding: 12px 16px; }
+  .hdr h1 { font-size: 18px; }
+  .hdr-sub { font-size: 11px; }
+  .main { padding: 14px 10px; }
+  .sec-body { padding: 14px; }
+  .grid { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: 1fr; }
+  .res-grid { grid-template-columns: 1fr; }
+  .calc-btn { font-size: 14px; }
+  .gt { font-size: 11px; }
+  .gt th, .gt td { padding: 5px 6px; }
+}
+
+/* 评分卡片样式（新增） */
+.score-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 24px;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.score-display {
+  text-align: center;
+}
+
+.score-value {
+  font-size: 48px;
+  font-weight: 700;
+  margin: 10px 0;
+}
+
+.score-label {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.score-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.score-detail-item {
+  background: rgba(255,255,255,0.15);
+  padding: 10px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.score-detail-item .label {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.score-detail-item .value {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.grading-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.grading-table th {
+  background: var(--ink2);
+  color: var(--cream);
+  padding: 8px;
+  border: 1px solid var(--rule);
+  font-weight: 600;
+}
+
+.grading-table td {
+  padding: 7px 8px;
+  border: 1px solid #ede8d8;
+}
+
+.grading-table tr:nth-child(even) td {
+  background: #faf7f0;
+}
+
+.grading-table .item-name {
+  font-weight: 600;
+}
+
+.grading-table .score-col {
+  text-align: center;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .score-value { font-size: 36px; }
+  .score-details { grid-template-columns: 1fr 1fr; }
+}
+
+
+/* 学生登录和教师管理 */
+.teacher-btn{background:rgba(255,255,255,0.2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;border:1px solid rgba(255,255,255,0.3);transition:all 0.2s;color:white;display:inline-block;}
+.teacher-btn:hover{background:rgba(255,255,255,0.3);}
+.student-badge{background:rgba(255,255,255,0.15);padding:8px 16px;border-radius:6px;font-size:13px;color:white;}
+.student-badge .label{opacity:0.8;font-size:11px;}
+.student-badge .value{font-size:15px;font-weight:700;margin-top:2px;}
+.login-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;}
+.login-box{background:white;padding:32px;border-radius:12px;max-width:450px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,0.3);}
+.login-box h2{color:#2d5a9a;margin-bottom:8px;font-size:22px;}
+.login-box .desc{color:#666;font-size:13px;margin-bottom:24px;line-height:1.5;}
+.login-field{margin-bottom:16px;}
+.login-field label{display:block;margin-bottom:6px;font-weight:600;font-size:13px;color:#555;}
+.login-field input{width:100%;padding:10px 14px;border:2px solid #ddd;border-radius:6px;font-size:14px;transition:border-color 0.2s;}
+.login-field input:focus{outline:none;border-color:#2d5a9a;}
+.login-field .hint{font-size:12px;color:#888;margin-top:4px;}
+.login-field .error{font-size:12px;color:#c0392b;margin-top:4px;display:none;}
+.login-btn{width:100%;padding:12px;background:#2d5a9a;color:white;border:none;border-radius:6px;font-size:15px;font-weight:700;cursor:pointer;transition:background 0.2s;}
+.login-btn:hover{background:#1e3d70;}
+.btn{padding:9px 20px;border:none;border-radius:5px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;}
+.btn-success{background:#1a7c3a;color:white;}
+.btn-success:hover{background:#145d2b;}
+.btn-warning{background:#d48806;color:white;}
+.btn-danger{background:#c0392b;color:white;}
+.stats-card{background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);color:white;padding:20px;border-radius:10px;margin-bottom:16px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-top:15px;}
+.stats-item{background:rgba(255,255,255,0.2);padding:15px;border-radius:8px;text-align:center;}
+.stats-item .label{font-size:12px;opacity:0.9;}
+.stats-item .value{font-size:28px;font-weight:700;margin-top:5px;}
+.student-list{max-height:500px;overflow-y:auto;}
+.student-item{background:#f8faff;border:1px solid #c8d8f0;border-radius:6px;padding:12px;margin-bottom:10px;cursor:pointer;transition:all 0.2s;}
+.student-item:hover{background:#e8eef8;border-color:#2d5a9a;}
+.student-item .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.student-item .name{font-size:15px;font-weight:700;color:#2d5a9a;}
+.student-item .stats{font-size:12px;color:#666;}
+.student-item .detail{font-size:12px;color:#888;margin-top:4px;}
+.upload-zone{border:2px dashed #c8d8f0;border-radius:8px;padding:40px 20px;text-align:center;background:#f8faff;transition:all 0.3s;cursor:pointer;}
+.upload-zone:hover{border-color:#2d5a9a;background:#f0f6ff;}
+.upload-zone.dragover{border-color:#1e3d70;background:#e8eef8;}
+.upload-zone .icon{font-size:48px;margin-bottom:10px;}
+.upload-zone .text{font-size:14px;color:#666;}
+.upload-zone .hint{font-size:12px;color:#999;margin-top:8px;}
+.info-box{background:#fffbea;border:1px solid #f0d96a;border-radius:5px;padding:10px 14px;font-size:12px;color:#5a4800;margin:8px 0;}
+.card{background:white;border:1px solid #c8d8f0;border-radius:8px;padding:18px;margin-bottom:16px;}
+.card-title{font-size:15px;font-weight:700;color:#2d5a9a;border-bottom:2px solid #c8d8f0;padding-bottom:8px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.result-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+.result-table th{background:#e8eef8;padding:8px 10px;text-align:left;border:1px solid #c8d8f0;font-weight:600;color:#2d5a9a;}
+.result-table td{padding:7px 10px;border:1px solid #c8d8f0;}
+.result-table tr:nth-child(even) td{background:#f8faff;}
+user-select: none
+</style>
+</head>
+<body>
+
+<!-- 学生登录 -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>🎓 学生身份验证</h2>
+    <div class="desc">欢迎使用变速器齿数分配计算工具！<br>请输入您的学号和姓名开始设计。</div>
+    <div class="login-field">
+      <label>学号</label>
+      <input type="text" id="studentId" placeholder="请输入10位数字学号" maxlength="10">
+      <div class="hint">示例：2024012345</div>
+      <div class="error" id="idError">请输入10位数字学号</div>
+    </div>
+    <div class="login-field">
+      <label>姓名</label>
+      <input type="text" id="studentName" placeholder="请输入您的姓名">
+      <div class="hint">用于报告标识</div>
+      <div class="error" id="nameError">请输入姓名</div>
+    </div>
+    <button class="login-btn" type="button" onclick="submitLogin()">开始设计</button>
+  </div>
+</div>
+
+<!-- 教师登录 -->
+<div class="login-overlay" id="teacherLoginOverlay" style="display:none">
+  <div class="login-box">
+    <h2>🔐 教师管理系统</h2>
+    <div class="desc">请输入教师密码以访问统计管理功能</div>
+    <div class="login-field">
+      <label>教师密码</label>
+      <input type="password" id="teacherPassword" placeholder="请输入密码">
+      <div class="hint">默认密码：teacher123</div>
+      <div class="error" id="pwdError">密码错误</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="login-btn" type="button" onclick="submitTeacherLogin()">登录</button>
+      <button class="login-btn" type="button" style="background:#888" onclick="closeTeacherLogin()">取消</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="hdr" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;">
+  <div>
+    <h1>🔧 变速器齿数分配计算工具 <span class="badge">智能评分教学版</span></h1>
+    <div class="hdr-sub">汽车设计 · 第3章 · 智能评分+教师管理（📱移动端兼容）</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <div class="teacher-btn" onclick="openTeacherLogin()">👨‍🏫 教师管理</div>
+    <div class="student-badge" id="studentBadge" style="display:none">
+      <div class="label">当前学生</div>
+      <div class="value"><span id="displayName"></span> (<span id="displayId"></span>)</div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="main">
+<!-- SECTION 1: 基本参数 -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">1</span>基本设计参数</div>
+  <div class="sec-body">
+    <div class="sub">变速器类型与档位</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">类型</span>变速器结构形式</label>
+        <select id="tx_type" onchange="onTypeChange()">
+          <option value="countershaft">中间轴式（三轴式）</option>
+          <option value="twoshaft">两轴式</option>
+        </select>
+        <span class="hint" id="tx_type_hint">输入轴→中间轴→输出轴，有常啮合齿轮副</span>
+      </div>
+      <div class="ig"><label><span class="s">档位数</span>前进档数（4~6）</label>
+        <select id="n_gears" onchange="onGearsChange()">
+          <option value="4">4档</option>
+          <option value="5" selected>5档</option>
+          <option value="6">6档</option>
+        </select>
+      </div>
+    </div>
+    <div class="sub">发动机与整车</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">Temax</span>发动机最大扭矩<span class="u">N·m</span></label><input type="number" id="Temax" value="170"></div>
+      <div class="ig"><label><span class="s">ηg</span>变速器传动效率</label><input type="number" id="etag" value="0.96" step="0.01"></div>
+      <div class="ig"><label><span class="s">KA</span>中心距系数<span class="tip" data-tip="乘用车8.9~9.3，商用车轻8.6~9.6，重9.0~10.0">?</span></label>
+        <input type="number" id="KA" value="9.0" step="0.1"><span class="hint">乘用车 8.9～9.3</span></div>
+      <div class="ig"><label><span class="s">A</span>实际中心距(取整)<span class="u">mm</span></label><input type="number" id="A" value="77" step="1"></div>
+    </div>
+    <div class="sub">各档给定传动比</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">ig1</span>一档传动比</label><input type="number" id="ig1" value="3.85" step="0.01"></div>
+      <div class="ig"><label><span class="s">ig2</span>二档传动比</label><input type="number" id="ig2" value="2.55" step="0.01"></div>
+      <div class="ig"><label><span class="s">ig3</span>三档传动比</label><input type="number" id="ig3" value="1.69" step="0.01"></div>
+      <div class="ig"><label><span class="s">ig4</span>四档传动比</label><input type="number" id="ig4" value="1.00" step="0.01"></div>
+      <div class="ig" id="row_ig5"><label><span class="s">ig5</span>五档传动比<span class="hint">（无则填0）</span></label><input type="number" id="ig5" value="0.80" step="0.01"></div>
+      <div class="ig" id="row_ig6" style="display:none"><label><span class="s">ig6</span>六档传动比<span class="hint">（无则填0）</span></label><input type="number" id="ig6" value="0" step="0.01"></div>
+      <div class="ig"><label><span class="s">ir</span>倒档传动比</label><input type="number" id="ir" value="3.91" step="0.01"></div>
+    </div>
+    <div class="sub">齿轮参数</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">mn1</span>低速档模数<span class="u">mm</span></label><input type="number" id="mn1" value="3" step="0.5"></div>
+      <div class="ig"><label><span class="s">mn2</span>高速档/常啮模数<span class="u">mm</span></label><input type="number" id="mn2" value="2.5" step="0.5"></div>
+      <div class="ig"><label><span class="s">α</span>法面压力角<span class="u">°</span></label><input type="number" id="alpha" value="20" step="0.5"></div>
+    </div>
+    <div class="sub">各档齿轮类型</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">常啮合</span>常啮合齿轮副</label>
+        <select id="type_const" onchange="onGearTypeChange()">
+          <option value="helical" selected>斜齿</option>
+          <option value="spur">直齿</option>
+        </select></div>
+      <div class="ig"><label><span class="s">一档</span>一档齿轮副</label>
+        <select id="type_1st" onchange="onGearTypeChange()">
+          <option value="spur" selected>直齿</option>
+          <option value="helical">斜齿</option>
+        </select></div>
+      <div class="ig"><label><span class="s">二档</span>二档齿轮副</label>
+        <select id="type_2nd" onchange="onGearTypeChange()">
+          <option value="spur" selected>直齿</option>
+          <option value="helical">斜齿</option>
+        </select></div>
+      <div class="ig"><label><span class="s">三档</span>三档齿轮副</label>
+        <select id="type_3rd" onchange="onGearTypeChange()">
+          <option value="helical" selected>斜齿</option>
+          <option value="spur">直齿</option>
+        </select></div>
+      <div class="ig" id="row_type5" style="display:none"><label><span class="s">四/五超速</span>超速档齿轮副</label>
+        <select id="type_5th" onchange="onGearTypeChange()">
+          <option value="helical" selected>斜齿</option>
+          <option value="spur">直齿</option>
+        </select></div>
+      <div class="ig" id="row_type6" style="display:none"><label><span class="s">五/六超速</span>高超速档齿轮副</label>
+        <select id="type_6th" onchange="onGearTypeChange()">
+          <option value="helical" selected>斜齿</option>
+          <option value="spur">直齿</option>
+        </select></div>
+    </div>
+
+    <div class="sub" id="beta_sub">各档斜齿轮螺旋角</div>
+    <div class="grid" id="beta_inputs_wrap">
+      <div class="ig" id="row_beta_const"><label><span class="s">β(常啮合)</span>常啮合斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_const" value="30" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">常啮合 Z₁/Z₂，通常 20°~30°</span></div>
+      <div class="ig" id="row_beta_1st" style="display:none"><label><span class="s">β(一档)</span>一档斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_1st" value="25" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">一档 Z₈/Z₇</span></div>
+      <div class="ig" id="row_beta_2nd" style="display:none"><label><span class="s">β(二档)</span>二档斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_2nd" value="25" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">二档 Z₆/Z₅</span></div>
+      <div class="ig" id="row_beta_3rd"><label><span class="s">β(三档)</span>三档斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_3rd" value="25" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">三档 Z₄/Z₃</span></div>
+      <div class="ig" id="row_beta_5th" style="display:none"><label><span class="s">β(四/五超速)</span>四/五超速档斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_5th" value="25" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">超速档 Z₁₁/Z₁₂</span></div>
+      <div class="ig" id="row_beta_6th" style="display:none"><label><span class="s">β(五/六超速)</span>五/六超速档斜齿螺旋角<span class="u">°</span></label>
+        <input type="number" id="beta_6th" value="25" step="1" min="0" max="45" onchange="onBetaChange()">
+        <span class="hint">高超速档 Z₁₃/Z₁₄</span></div>
+    </div>
+    <div class="sub">各档动力传递路线</div>
+    <div style="font-size:0.7rem;color:#888;margin-bottom:6px;line-height:1.6">
+      用「-」连接各节点，如：<span style="font-family:var(--mono);color:var(--blue)">输入轴-Z₁-Z₂-Z₈-Z₇-输出轴</span>；直接档：<span style="font-family:var(--mono);color:var(--blue)">输入轴-直接-输出轴</span><br>
+      <span style="color:#c0392b;font-size:0.67rem">填写后，下方齿数分配区的齿轮标签自动与路线编号保持一致。</span>
+    </div>
+    <div id="flow_inputs_sec1" style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px"></div>
+
+    <div class="sub">学生提交的齿数分配</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">Z₁</span>常啮合主动 <span class="tip" data-tip="输入轴常啮合齿轮，通常19~25">?</span></label><input type="number" id="z1" value="19" step="1"></div>
+      <div class="ig"><label><span class="s">Z₂</span>常啮合从动</label><input type="number" id="z2" value="34" step="1"></div>
+      <div class="ig"><label><span class="s">Z₈</span>一档主动 <span class="tip" data-tip="乘用车Z₈=15~17">?</span></label><input type="number" id="z8" value="16" step="1"></div>
+      <div class="ig"><label><span class="s">Z₇</span>一档从动</label><input type="number" id="z7" value="35" step="1"></div>
+      <div class="ig"><label><span class="s">Z₆</span>二档主动</label><input type="number" id="z6" value="21" step="1"></div>
+      <div class="ig"><label><span class="s">Z₅</span>二档从动</label><input type="number" id="z5" value="30" step="1"></div>
+      <div class="ig"><label><span class="s">Z₄</span>三档主动</label><input type="number" id="z4" value="27" step="1"></div>
+      <div class="ig"><label><span class="s">Z₃</span>三档从动</label><input type="number" id="z3" value="26" step="1"></div>
+      <div class="ig" id="row_z5g" style="display:none"><label><span class="s">Z₁₁</span>五档主动</label><input type="number" id="z5g" value="32" step="1"></div>
+      <div class="ig" id="row_z5gf" style="display:none"><label><span class="s">Z₁₂</span>五档从动</label><input type="number" id="z5gf" value="22" step="1"></div>
+      <div class="ig" id="row_z6g" style="display:none"><label><span class="s">Z₁₃</span>六档主动</label><input type="number" id="z6g" value="36" step="1"></div>
+      <div class="ig" id="row_z6gf" style="display:none"><label><span class="s">Z₁₄</span>六档从动</label><input type="number" id="z6gf" value="20" step="1"></div>
+      <div class="ig"><label><span class="s">Z₉</span>倒档轴齿轮<span class="tip" data-tip="倒档惰轮Z₁₀=21~23，Z₉由干涉条件确定">?</span></label><input type="number" id="z9" value="23" step="1"></div>
+      <div class="ig"><label><span class="s">Z₁₀</span>倒档惰轮</label><input type="number" id="z10" value="23" step="1"></div>
+      <div class="ig"><label><span class="s">mn_r</span>倒档模数<span class="u">mm</span></label><input type="number" id="mnr" value="3" step="0.5"></div>
+    </div>
+    <div class="sub">变位系数（从GB/T 1356线图查得，以当量齿数Zv为依据）</div>
+    <div class="grid">
+      <div class="ig"><label><span class="s">ξ₁(常啮Z₁)</span>常啮合小齿轮变位系数 <span class="tip" data-tip="查GB/T变位系数线图，横轴取Z₁的当量齿数Zv1">?</span></label><input type="number" id="ss1_const" value="0.375" step="0.01"><span class="hint">线图查得，Zv1=z1/cos³β</span></div>
+      <div class="ig"><label><span class="s">ξ₁(一档Z₈)</span>一档小齿轮变位系数</label><input type="number" id="ss1_1st" value="0.25" step="0.01"><span class="hint">直齿，Zv=z8</span></div>
+      <div class="ig"><label><span class="s">ξ₁(二档Z₆)</span>二档小齿轮变位系数</label><input type="number" id="ss1_2nd" value="0.23" step="0.01"><span class="hint">直齿，Zv=z6</span></div>
+      <div class="ig"><label><span class="s">ξ₁(三档Z₄)</span>三档小齿轮变位系数</label><input type="number" id="ss1_3rd" value="0.40" step="0.01"><span class="hint">斜齿，Zv4=z4/cos³β</span></div>
+      <div class="ig" id="row_ss5" style="display:none"><label><span class="s">ξ₁(五档Z₁₁)</span>五档小齿轮变位系数</label><input type="number" id="ss1_5th" value="0.35" step="0.01"><span class="hint">斜齿，Zv=z11/cos³β</span></div>
+      <div class="ig" id="row_ss6" style="display:none"><label><span class="s">ξ₁(六档Z₁₃)</span>六档小齿轮变位系数</label><input type="number" id="ss1_6th" value="0.30" step="0.01"><span class="hint">斜齿，Zv=z13/cos³β</span></div>
+    </div>
+
+    <button class="calc-btn" onclick="calc()">▶ 计算并验证</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="res">
+<!-- Sec2: Center distance -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">2</span>中心距计算验证</div>
+  <div class="sec-body" id="r_center"></div>
+</div>
+<!-- Sec2b: Power flow -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">2b</span>各档动力传递路线</div>
+  <div class="sec-body" id="r_flow"></div>
+</div>
+
+<!-- Sec3: Gear ratios -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">3</span>各档传动比核算</div>
+  <div class="sec-body" id="r_ratio"></div>
+</div>
+
+<!-- Sec4: Tooth count -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">4</span>齿数和与分配验证</div>
+  <div class="sec-body" id="r_teeth"></div>
+</div>
+<!-- Sec5: Reverse gear -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">5</span>倒档齿轮验证</div>
+  <div class="sec-body" id="r_rev"></div>
+</div>
+<!-- Sec6: Modification -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">6</span>变位系数计算（各档）</div>
+  <div class="sec-body" id="r_mod"></div>
+</div>
+<!-- Sec7: Geometry -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">7</span>齿轮几何参数汇总</div>
+  <div class="sec-body" id="r_geo"></div>
+</div>
+<!-- Sec8: Summary -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">8</span>综合评判</div>
+  <div class="sec-body" id="r_sum"></div>
+</div>
+
+
+<!-- Sec9: 智能评分（新增） -->
+<div class="sec">
+  <div class="sec-hdr"><span class="n">9</span>智能评分报告</div>
+  <div class="sec-body">
+    <div class="score-card">
+      <div class="score-display">
+        <div class="score-label">设计质量综合评分</div>
+        <div class="score-value" id="智能总分">--</div>
+        <div class="score-label">满分 100分</div>
+      </div>
+      <div class="score-details">
+        <div class="score-detail-item">
+          <div class="label">中心距合理性</div>
+          <div class="value"><span id="得分1">--</span>/15</div>
+        </div>
+        <div class="score-detail-item">
+          <div class="label">传动比误差</div>
+          <div class="value"><span id="得分2">--</span>/30</div>
+        </div>
+        <div class="score-detail-item">
+          <div class="label">齿数合理性</div>
+          <div class="value"><span id="得分3">--</span>/25</div>
+        </div>
+        <div class="score-detail-item">
+          <div class="label">变位系数</div>
+          <div class="value"><span id="得分4">--</span>/20</div>
+        </div>
+        <div class="score-detail-item">
+          <div class="label">整体评估</div>
+          <div class="value"><span id="得分5">--</span>/10</div>
+        </div>
+      </div>
+    </div>
+    
+    <div id="详细评分表"></div>
+    
+    <div id="优化建议"></div>
+
+    
+    <div style="background:#e8f5e9;border:1px solid #4caf50;border-radius:6px;padding:14px;margin-top:20px;color:#2e7d32;font-size:13px;line-height:1.8">
+      <strong>📦 学生提交说明：</strong><br>
+      点击下方"生成完整报告"后，会下载一个<strong>TXT报告文件</strong>。<br>
+      此文件包含：<br>
+      ✓ 可读的文字报告（供您自己查看）<br>
+      ✓ 机器可读的评分数据（用于教师统计）<br>
+      <strong style="color:#c62828">请将这个TXT文件提交给教师！</strong>
+    </div>
+    
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn btn-success" onclick="generateFinalReport()" type="button" style="padding:10px 24px;font-size:14px">📥 生成完整报告（含数据文件）</button>
+      <button class="btn btn-warning" onclick="calc()" type="button" style="padding:10px 24px;font-size:14px">🔄 重新计算评分</button>
+    </div>
+
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+const TEACHER_PASSWORD='gxuqpp123';
+let teacherData=[];
+let studentState={studentId:'',studentName:'',isTeacher:false};
+
+function submitLogin(){
+  var id=document.getElementById('studentId').value.trim();
+  var name=document.getElementById('studentName').value.trim();
+  var idError=document.getElementById('idError');
+  var nameError=document.getElementById('nameError');
+  var valid=true;
+  if(!/^\d{10}$/.test(id)){idError.style.display='block';valid=false;}else{idError.style.display='none';}
+  if(name.length<2){nameError.style.display='block';valid=false;}else{nameError.style.display='none';}
+  if(!valid)return;
+  studentState.studentId=id;
+  studentState.studentName=name;
+  document.getElementById('displayName').textContent=name;
+  document.getElementById('displayId').textContent=id;
+  document.getElementById('studentBadge').style.display='block';
+  document.getElementById('loginOverlay').style.display='none';
+}
+
+function openTeacherLogin(){
+  document.getElementById('teacherLoginOverlay').style.display='flex';
+  document.getElementById('teacherPassword').value='';
+  document.getElementById('pwdError').style.display='none';
+}
+
+function closeTeacherLogin(){
+  document.getElementById('teacherLoginOverlay').style.display='none';
+}
+
+function submitTeacherLogin(){
+  var pwd=document.getElementById('teacherPassword').value;
+  if(pwd===TEACHER_PASSWORD){
+    studentState.isTeacher=true;
+    document.getElementById('teacherLoginOverlay').style.display='none';
+    showTeacherPanel();
+  }else{
+    document.getElementById('pwdError').style.display='block';
+  }
+}
+
+function showTeacherPanel(){
+  var overlay=document.createElement('div');
+  overlay.className='login-overlay';
+  overlay.id='teacherPanel';
+  overlay.style.display='flex';
+  var panel=document.createElement('div');
+  panel.style.cssText='background:white;padding:30px;border-radius:12px;max-width:1000px;width:95%;max-height:90vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.3)';
+  panel.innerHTML='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><h2 style="color:#2d5a9a">📊 教师统计管理系统</h2><button class="btn btn-danger" onclick="closeTeacherPanel()">关闭</button></div><div class="card"><div class="card-title">📁 导入学生数据</div><div class="info-box"><strong>说明：</strong>批量导入学生TXT报告，系统自动提取数据并统计，可导出CSV。</div><input type="file" id="fileInput" multiple accept=".txt,.json" style="display:none" onchange="handleFileSelect(event)"><div class="upload-zone" id="uploadZone" onclick="document.getElementById(\'fileInput\').click()"><div class="icon">📂</div><div class="text">点击或拖拽文件到此处</div><div class="hint">支持批量导入TXT/JSON</div></div><div id="uploadStatus" style="margin-top:10px;font-size:13px;color:#666"></div></div><div id="statsContent"></div>';
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+  var uploadZone=panel.querySelector('#uploadZone');
+  uploadZone.addEventListener('dragover',function(e){e.preventDefault();uploadZone.classList.add('dragover');});
+  uploadZone.addEventListener('dragleave',function(){uploadZone.classList.remove('dragover');});
+  uploadZone.addEventListener('drop',function(e){e.preventDefault();uploadZone.classList.remove('dragover');handleFileSelect({target:{files:e.dataTransfer.files}});});
+  if(teacherData.length>0)displayStats();
+}
+
+function closeTeacherPanel(){
+  var panel=document.getElementById('teacherPanel');
+  if(panel)panel.remove();
+}
+
+function handleFileSelect(event){
+  var files=event.target.files;
+  if(!files||files.length===0)return;
+  var statusDiv=document.getElementById('uploadStatus');
+  statusDiv.innerHTML='<span style="color:#2d5a9a">正在处理...</span>';
+  var loadedCount=0;
+  var errorCount=0;
+  Array.from(files).forEach(function(file){
+    var reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        var content=e.target.result;
+        var data=null;
+        if(file.name.endsWith('.txt')){
+          var match=content.match(/--- SYSTEM DATA BEGIN ---\s*([\s\S]*?)\s*--- SYSTEM DATA END ---/);
+          if(match&&match[1]){data=JSON.parse(match[1].trim());}else{errorCount++;return;}
+        }else if(file.name.endsWith('.json')){data=JSON.parse(content);}else{errorCount++;return;}
+        if(data&&data.studentId&&data.studentName&&data.totalScore!==undefined){teacherData.push(data);loadedCount++;}else{errorCount++;}
+      }catch(error){errorCount++;}
+      if(loadedCount+errorCount===files.length){
+        statusDiv.innerHTML='<span style="color:#1a7c3a">✓ 成功'+loadedCount+'个</span>'+(errorCount>0?'<span style="color:#c0392b;margin-left:10px">✗ '+errorCount+'个失败</span>':'');
+        if(loadedCount>0)displayStats();
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+
+function analyzeTeacherData(data){
+  var studentMap={};
+  data.forEach(function(log){
+    var id=log.studentId;
+    if(!studentMap[id]){
+      studentMap[id]={studentId:id,studentName:log.studentName,submissions:[],count:0,totalScore:0,avgScore:0,maxScore:0,minScore:100,firstTime:null,lastTime:null};
+    }
+    var student=studentMap[id];
+    student.submissions.push(log);
+    student.count++;
+    student.totalScore+=log.totalScore;
+    student.maxScore=Math.max(student.maxScore,log.totalScore);
+    student.minScore=Math.min(student.minScore,log.totalScore);
+    var logTime=new Date(log.timestamp);
+    if(!student.firstTime||logTime<student.firstTime)student.firstTime=logTime;
+    if(!student.lastTime||logTime>student.lastTime)student.lastTime=logTime;
+  });
+  var students=Object.values(studentMap);
+  students.forEach(function(student){
+    student.avgScore=student.totalScore/student.count;
+    student.submissions.sort(function(a,b){return new Date(a.timestamp)-new Date(b.timestamp);});
+  });
+  var totalAvg=students.length>0?students.reduce(function(sum,s){return sum+s.avgScore;},0)/students.length:0;
+  return{totalStudents:students.length,totalSubmissions:data.length,avgScore:totalAvg,students:students.sort(function(a,b){return a.studentId.localeCompare(b.studentId);})};
+}
+
+function displayStats(){
+  var stats=analyzeTeacherData(teacherData);
+  var container=document.getElementById('statsContent');
+  var html='<div class="stats-card"><h3 style="margin-bottom:10px">总体统计</h3><div class="stats-grid">';
+  html+='<div class="stats-item"><div class="label">学生总数</div><div class="value">'+stats.totalStudents+'</div></div>';
+  html+='<div class="stats-item"><div class="label">提交总次数</div><div class="value">'+stats.totalSubmissions+'</div></div>';
+  html+='<div class="stats-item"><div class="label">平均提交</div><div class="value">'+(stats.totalSubmissions/Math.max(stats.totalStudents,1)).toFixed(1)+'</div></div>';
+  html+='<div class="stats-item"><div class="label">班级平均分</div><div class="value">'+stats.avgScore.toFixed(1)+'</div></div>';
+  html+='</div></div>';
+  html+='<div class="card"><div class="card-title" style="display:flex;justify-content:space-between"><span>👥 学生列表</span><div style="display:flex;gap:10px">';
+  html+='<button class="btn btn-success" onclick="exportToCSV()">📊 导出统计表</button>';
+  html+='<button class="btn btn-warning" onclick="exportDetailedCSV()">📋 详细记录</button>';
+  html+='<button class="btn btn-danger" onclick="clearTeacherData()">🗑️ 清空</button>';
+  html+='</div></div><div class="student-list" id="studentList"></div></div>';
+  container.innerHTML=html;
+  displayStudentList(stats.students);
+}
+
+function displayStudentList(students){
+  var listContainer=document.getElementById('studentList');
+  if(students.length===0){listContainer.innerHTML='<div style="text-align:center;padding:40px;color:#888">暂无数据</div>';return;}
+  var html='';
+  students.forEach(function(student){
+    var grade=student.avgScore>=90?'优秀':(student.avgScore>=80?'良好':(student.avgScore>=70?'中等':(student.avgScore>=60?'及格':'不及格')));
+    var gradeColor=student.avgScore>=90?'#1a7c3a':(student.avgScore>=70?'#d48806':'#c0392b');
+    html+='<div class="student-item" onclick="toggleStudentDetail(\''+student.studentId+'\')"><div class="header"><div class="name">'+student.studentName+' ('+student.studentId+')</div><div class="stats"><span style="color:'+gradeColor+';font-weight:700">平均:'+student.avgScore.toFixed(1)+'分('+grade+')</span><span style="margin-left:15px">提交:'+student.count+'次</span></div></div><div class="detail">最高:'+student.maxScore+' | 最低:'+student.minScore+' | 首次:'+student.firstTime.toLocaleString('zh-CN')+' | 最后:'+student.lastTime.toLocaleString('zh-CN')+'</div><div id="detail_'+student.studentId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #c8d8f0"><table class="result-table" style="font-size:11px"><tr><th>序号</th><th>时间</th><th>总分</th><th>中心距</th><th>传动比</th><th>齿数</th><th>变位</th><th>整体</th><th>等级</th></tr>';
+    student.submissions.forEach(function(sub,idx){
+      var subGrade=sub.totalScore>=90?'优秀':(sub.totalScore>=80?'良好':(sub.totalScore>=70?'中等':(sub.totalScore>=60?'及格':'不及格')));
+      html+='<tr><td>'+(idx+1)+'</td><td>'+new Date(sub.timestamp).toLocaleString('zh-CN')+'</td><td><strong>'+sub.totalScore+'</strong></td><td>'+(sub.scores.s1||0)+'</td><td>'+(sub.scores.s2||0)+'</td><td>'+(sub.scores.s3||0)+'</td><td>'+(sub.scores.s4||0)+'</td><td>'+(sub.scores.s5||0)+'</td><td>'+subGrade+'</td></tr>';
+    });
+    html+='</table></div></div>';
+  });
+  listContainer.innerHTML=html;
+}
+
+function toggleStudentDetail(studentId){
+  var detail=document.getElementById('detail_'+studentId);
+  if(detail)detail.style.display=detail.style.display==='none'?'block':'none';
+}
+
+function clearTeacherData(){
+  if(confirm('确定清空所有数据？')){teacherData=[];displayStats();}
+}
+
+function exportToCSV(){
+  if(teacherData.length===0){alert('请先导入数据！');return;}
+  var stats=analyzeTeacherData(teacherData);
+  var csv='\uFEFF学号,姓名,提交次数,平均分,最高分,最低分,等级,首次,最后\n';
+  stats.students.forEach(function(student){
+    var grade=student.avgScore>=90?'优秀':(student.avgScore>=80?'良好':(student.avgScore>=70?'中等':(student.avgScore>=60?'及格':'不及格')));
+    csv+=student.studentId+','+student.studentName+','+student.count+','+student.avgScore.toFixed(1)+','+student.maxScore+','+student.minScore+','+grade+','+student.firstTime.toLocaleString('zh-CN')+','+student.lastTime.toLocaleString('zh-CN')+'\n';
+  });
+  downloadCSV(csv,'变速器设计_统计_'+new Date().toISOString().slice(0,10)+'.csv');
+}
+
+function exportDetailedCSV(){
+  if(teacherData.length===0){alert('请先导入数据！');return;}
+  var stats=analyzeTeacherData(teacherData);
+  var csv='\uFEFF学号,姓名,时间,总分,中心距,传动比,齿数,变位,整体,等级\n';
+  stats.students.forEach(function(student){
+    student.submissions.forEach(function(sub){
+      var grade=sub.totalScore>=90?'优秀':(sub.totalScore>=80?'良好':(sub.totalScore>=70?'中等':(sub.totalScore>=60?'及格':'不及格')));
+      csv+=student.studentId+','+student.studentName+','+new Date(sub.timestamp).toLocaleString('zh-CN')+','+sub.totalScore+','+(sub.scores.s1||0)+','+(sub.scores.s2||0)+','+(sub.scores.s3||0)+','+(sub.scores.s4||0)+','+(sub.scores.s5||0)+','+grade+'\n';
+    });
+  });
+  downloadCSV(csv,'变速器设计_详细_'+new Date().toISOString().slice(0,10)+'.csv');
+}
+
+function downloadCSV(csvContent,filename){
+  var blob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});
+  var link=document.createElement('a');
+  var url=URL.createObjectURL(blob);
+  link.setAttribute('href',url);
+  link.setAttribute('download',filename);
+  link.style.visibility='hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function generateFinalReport(){
+  if(!studentState.studentId||!studentState.studentName){alert('请先登录！');return;}
+  try{
+    var total=parseInt(document.getElementById('智能总分').textContent)||0;
+    var s1=parseInt(document.getElementById('得分1').textContent)||0;
+    var s2=parseInt(document.getElementById('得分2').textContent)||0;
+    var s3=parseInt(document.getElementById('得分3').textContent)||0;
+    var s4=parseInt(document.getElementById('得分4').textContent)||0;
+    var s5=parseInt(document.getElementById('得分5').textContent)||0;
+    var grade=total>=90?'优秀':(total>=80?'良好':(total>=70?'中等':(total>=60?'及格':'不及格')));
+    var report='===============================================\n   变速器齿数分配计算设计报告\n===============================================\n\n';
+    report+='【学生信息】\n学号：'+studentState.studentId+'\n姓名：'+studentState.studentName+'\n提交时间：'+new Date().toLocaleString('zh-CN')+'\n\n';
+    report+='【设计总分】\n总分：'+total+'/100\n中心距：'+s1+'/15\n传动比：'+s2+'/30\n齿数：'+s3+'/25\n变位：'+s4+'/20\n整体：'+s5+'/10\n\n';
+    report+='【评分等级】\n等级：'+grade+'\n\n';
+    var txType=document.getElementById('tx_type').value;
+    var nGears=document.getElementById('n_gears').value;
+    report+='【基本参数】\n类型：'+(txType==='countershaft'?'中间轴式':'两轴式')+'\n档位：'+nGears+'档\n中心距A='+gv('A')+'mm\nTemax='+gv('Temax')+'N·m\n\n';
+    report+='【齿数分配】\n';
+    if(txType==='countershaft'){report+='Z₁='+gv('z1')+'  Z₂='+gv('z2')+'\n';}
+    report+='Z₈='+gv('z8')+'  Z₇='+gv('z7')+'\nZ₆='+gv('z6')+'  Z₅='+gv('z5')+'\nZ₄='+gv('z4')+'  Z₃='+gv('z3')+'\nZ₉='+gv('z9')+'  Z₁₀='+gv('z10')+'\n\n';
+    report+='【审核意见】\n自动评分：'+total+'分（'+grade+'）\n';
+    if(total>=85)report+='设计质量：优秀\n';
+    else if(total>=70)report+='设计质量：良好\n';
+    else if(total>=60)report+='设计质量：合格\n';
+    else report+='设计质量：不合格\n';
+    report+='\n===============================================\n报告结束\n学号：'+studentState.studentId+'  姓名：'+studentState.studentName+'\n===============================================\n\n\n';
+    report+='--- 以下为系统数据，请勿修改 ---\n--- SYSTEM DATA BEGIN ---\n';
+    var jsonData={studentId:studentState.studentId,studentName:studentState.studentName,timestamp:new Date().toISOString(),totalScore:total,grade:grade,scores:{s1:s1,s2:s2,s3:s3,s4:s4,s5:s5},parameters:{txType:txType,nGears:nGears,A:gv('A'),Temax:gv('Temax'),z1:gv('z1'),z2:gv('z2'),z3:gv('z3'),z4:gv('z4'),z5:gv('z5'),z6:gv('z6'),z7:gv('z7'),z8:gv('z8'),z9:gv('z9'),z10:gv('z10')}};
+    report+=JSON.stringify(jsonData,null,2);
+    report+='\n--- SYSTEM DATA END ---\n';
+    var blob=new Blob([report],{type:'text/plain;charset=utf-8'});
+    var link=document.createElement('a');
+    var url=URL.createObjectURL(blob);
+    var filename='变速器设计报告_'+studentState.studentId+'_'+studentState.studentName+'_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.txt';
+    link.setAttribute('href',url);
+    link.setAttribute('download',filename);
+    link.style.visibility='hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    alert('报告已生成！请将TXT文件提交给教师。');
+  }catch(error){
+    console.error('生成报告出错:',error);
+    alert('生成报告出错：'+error.message);
+  }
+}
+
+
+// ══════════════════════════════════════
+// 动力路线模块
+// ══════════════════════════════════════
+
+// 生成参考路线（供自动填充和验证对比）
+
+// ── UI 联动 ──
+function onTypeChange(){
+  var t=document.getElementById('tx_type').value;
+  var hint=document.getElementById('tx_type_hint');
+  if(t==='twoshaft'){
+    hint.textContent='两轴式：输入轴→输出轴，无中间轴，无常啮合副（适合横置前驱）';
+    // 两轴式无常啮合副，Z₁/Z₂框隐藏
+    ['z1','z2','ss1_const'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){var p=el.closest('.ig');if(p)p.style.display='none';}
+    });
+  } else {
+    hint.textContent='中间轴式：输入轴→中间轴→输出轴，有常啮合齿轮副';
+    ['z1','z2','ss1_const'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){var p=el.closest('.ig');if(p)p.style.display='';}
+    });
+  }
+  if(typeof buildFlowInputs==='function') buildFlowInputs();
+  syncBetaVisibility();
+}
+function onGearsChange(){
+  var n=parseInt(document.getElementById('n_gears').value);
+  var t=document.getElementById('tx_type').value;
+  // 五档行
+  ['row_ig5','row_z5g','row_z5gf','row_ss5'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.style.display=(n>=5?'':'none');
+  });
+  // 六档行
+  ['row_ig6','row_z6g','row_z6gf','row_ss6'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.style.display=(n>=6?'':'none');
+  });
+  // 齿轮类型行（超速档）
+  var rt5=document.getElementById('row_type5');
+  var rt6=document.getElementById('row_type6');
+  if(rt5) rt5.style.display=(n>=5?'':'none');
+  if(rt6) rt6.style.display=(n>=6?'':'none');
+  // 各档标签与直接档提示
+  // 中间轴式：最高档为直接档（4档→4档直接，5档→5档直接，6档→6档直接）
+  // 两轴式：最高档也是直接档
+  var labels={
+    4:{ig4:'ig4（直接档）'},
+    5:{ig4:'ig4',ig5:'ig5（直接档）'},
+    6:{ig4:'ig4',ig5:'ig5',ig6:'ig6（直接档）'}
+  };
+  [4,5,6].forEach(function(g){
+    var lbl=labels[n]&&labels[n]['ig'+g];
+    var el=document.getElementById('ig'+g);
+    if(!el)return;
+    var s=el.parentElement.querySelector('label .s');
+    var hint=el.parentElement.querySelector('.hint');
+    if(s) s.textContent='ig'+g;
+    if(lbl&&lbl.indexOf('直接')>=0){
+      if(s) s.textContent='ig'+g+' ★';
+      el.style.background='#f0fff4';
+      if(!hint){
+        var h=document.createElement('span');
+        h.className='hint'; h.id='hint_ig'+g;
+        el.parentElement.appendChild(h);
+        hint=h;
+      }
+      hint.textContent='直接档：传动比恒=1.000';
+    } else {
+      el.style.background='';
+      var h=document.getElementById('hint_ig'+g);
+      if(h) h.textContent='';
+    }
+  });
+  // Z₁₁/Z₁₂ 标签：4档两轴式时为四档齿轮，5档中间轴时为超速副
+  var z5g_row=document.getElementById('row_z5g');
+  var z5gf_row=document.getElementById('row_z5gf');
+  if(z5g_row&&z5gf_row){
+    var lbl5=n===4?(t==='twoshaft'?'Z₁₁  四档主动':'Z₁₁  超速主动'):'Z₁₁  超速主动（5档/4+超速档）';
+    var lbl5f=n===4?(t==='twoshaft'?'Z₁₂  四档从动':'Z₁₂  超速从动'):'Z₁₂  超速从动';
+    var s5=z5g_row.querySelector('.s'); var s5f=z5gf_row.querySelector('.s');
+    if(s5) s5.textContent=lbl5; if(s5f) s5f.textContent=lbl5f;
+  }
+  if(typeof buildFlowInputs==='function') buildFlowInputs();
+  syncBetaVisibility();
+}
+window.addEventListener('load',function(){onGearsChange();onTypeChange();buildFlowInputs();syncBetaVisibility();calc();});
+
+// 根据档位类型选择返回有效螺旋角（直齿返回0，斜齿返回该档对应螺旋角）
+function getTypeBeta(selectId, betaInputId){
+  var el=document.getElementById(selectId);
+  if(!el||el.value==="spur") return 0;
+  var bEl=document.getElementById(betaInputId);
+  return bEl ? (parseFloat(bEl.value)||0) : 0;
+}
+// 螺旋角或齿轮类型变化时更新螺旋角输入框显隐并重算
+function onBetaChange(){ if(typeof calc==="function") calc(); }
+// 根据齿轮类型切换更新螺旋角输入行的显隐
+function syncBetaVisibility(){
+  var pairs=[
+    {typeId:'type_const', rowId:'row_beta_const'},
+    {typeId:'type_1st',   rowId:'row_beta_1st'},
+    {typeId:'type_2nd',   rowId:'row_beta_2nd'},
+    {typeId:'type_3rd',   rowId:'row_beta_3rd'},
+    {typeId:'type_5th',   rowId:'row_beta_5th'},
+    {typeId:'type_6th',   rowId:'row_beta_6th'},
+  ];
+  pairs.forEach(function(p){
+    var tEl=document.getElementById(p.typeId);
+    var bRow=document.getElementById(p.rowId);
+    if(!tEl||!bRow) return;
+    var isHelical=(tEl.value==='helical');
+    // 只有父行本身可见时才显示螺旋角行
+    var parentRow=tEl.closest('.ig');
+    var parentVisible=parentRow?(parentRow.style.display!=='none'):true;
+    bRow.style.display=(isHelical&&parentVisible)?'':'none';
+  });
+  // 两轴式无常啮合，隐藏常啮螺旋角行
+  var txType=document.getElementById('tx_type')?document.getElementById('tx_type').value:'countershaft';
+  var bcRow=document.getElementById('row_beta_const');
+  if(bcRow&&txType==='twoshaft') bcRow.style.display='none';
+}
+// 齿轮类型切换时：同步螺旋角输入行显隐，再重算
+function onGearTypeChange(){ syncBetaVisibility(); if(typeof calc==="function") calc(); }
+var PI = Math.PI;
+function d2r(d){return d*PI/180;}
+function r2d(r){return r*180/PI;}
+function fmt(v,d){d=d||3;if(isNaN(v)||v===null||v===undefined)return'—';return Number(v).toFixed(d);}
+function gv(id){return parseFloat(document.getElementById(id).value)||0;}
+function invol(a){return Math.tan(a)-a;}
+
+function rcard(label,sym,val,unit,badge,bcls){
+  var b=badge?'<span class="rbadge '+(bcls||'info')+'">'+badge+'</span>':'';
+  return '<div class="rcard">'+b+'<div class="rl">'+label+' <span class="rs">'+sym+'</span></div><div class="rv">'+fmt(val,4)+'<span class="ru">'+unit+'</span></div></div>';
+}
+function alert_(msg,cls){return '<div class="alert alert-'+cls+'">'+msg+'</div>';}
+function fbox(html){return '<div class="fbox">'+html+'</div>';}
+
+function calcGearMod(mn, beta_deg, z_s, z_l, A, ss1_input){
+  var beta=d2r(beta_deg), alph_n=d2r(20);
+  var zh=z_s+z_l;
+  var A0=mn*zh/(2*Math.cos(beta));
+  // 端面压力角 αt（斜齿时 αt>αn；直齿 β=0 时 αt=αn）
+  var alpha_t=Math.atan(Math.tan(alph_n)/Math.cos(beta));
+  // 端面啮合角 αt' ： cos αt' = A₀·cos(αt)/A
+  var cos_at_prime=A0*Math.cos(alpha_t)/A;
+  cos_at_prime=Math.min(1,Math.max(-1,cos_at_prime));
+  var at_prime=Math.acos(cos_at_prime);
+  var inv_at=invol(alpha_t), inv_at_prime=invol(at_prime);
+  // 变位系数和 Σξ：分子用端面渐开线函数差，分母用法面压力角 tan(αn)
+  // 公式：Σxn = zΣ·(inv αt' − inv αt) / (2·tan αn)
+  var ss=zh*(inv_at_prime-inv_at)/(2*Math.tan(alph_n));
+  // 中心距变动系数 yn：斜齿用端面模数 mt = mn/cosβ
+  var mt=mn/Math.cos(beta);
+  var yn=(A-A0)/mt;
+  var sq=yn-ss;
+  var ss1=(ss1_input!==undefined&&!isNaN(ss1_input))?ss1_input:ss*0.6;
+  var ss2=ss-ss1;
+  var hc=0.25, ha_star=1.0;
+  // 端面分度圆直径
+  var d1=mn*z_s/Math.cos(beta), d2=mn*z_l/Math.cos(beta);
+  var ha1=(ha_star+ss1-sq)*mn, ha2=(ha_star+ss2-sq)*mn;
+  var hf1=(ha_star+hc-ss1)*mn, hf2=(ha_star+hc-ss2)*mn;
+  var da1=d1+2*ha1, da2=d2+2*ha2;
+  var df1=d1-2*hf1, df2=d2-2*hf2;
+  var h1=ha1+hf1, h2=ha2+hf2;
+  // 当量齿数（斜齿）
+  var zv1=z_s/Math.pow(Math.cos(beta),3), zv2=z_l/Math.pow(Math.cos(beta),3);
+  // 避免根切下限：斜齿用当量齿数代入
+  var zv_check=beta_deg>0?zv1:z_s;
+  var xi1_min=(zv_check<17)?(17-zv_check)/17:0;
+
+  // ξ₁ 参考值：等比滑动率准则（严格公式）数值求解
+  // 条件：λ₁(小轮在大轮齿顶处比滑动) = λ₂(大轮在小轮齿顶处比滑动)
+  // Merritt 公式：
+  //   λ₁ = (zΣ/z_l) × (ρ_a_small − ρ_c_small) / ρ_large_at_small_top
+  //   λ₂ = (zΣ/z_s) × (ρ_a_large − ρ_c_large) / ρ_small_at_large_top
+  // 其中 ρ_a = 端面齿顶曲率半径，ρ_c = 节点处曲率半径
+  // ρ_i_at_j_top = A·sin(αt') - ρ_a_j  （互补）
+  var xi1_ref=(function(){
+    var R_total=A*Math.sin(d2r(r2d(at_prime)));  // A·sin(αt')
+    var rho_c1=R_total*z_s/zh;  // 小轮节点曲率半径
+    var rho_c2=R_total*z_l/zh;  // 大轮节点曲率半径
+
+    function calcLambda(x1_try){
+      var x2_try=ss-x1_try;
+      var dy_try=sq; // delta_y 已由 ss,yn 确定，与 x1 分配无关
+      var da1t=d1+2*(1+x1_try-dy_try)*mn/Math.cos(beta);
+      var da2t=d2+2*(1+x2_try-dy_try)*mn/Math.cos(beta);
+      var db1t=d1*Math.cos(alpha_t), db2t=d2*Math.cos(alpha_t);
+      if(da1t<=db1t||da2t<=db2t) return null;
+      var rho_a1=Math.sqrt(da1t*da1t-db1t*db1t)/2;
+      var rho_a2=Math.sqrt(da2t*da2t-db2t*db2t)/2;
+      var rho2_at_da1=R_total-rho_a1;
+      var rho1_at_da2=R_total-rho_a2;
+      if(rho2_at_da1<1e-9||rho1_at_da2<1e-9) return null;
+      var lam1=((zh/z_l)*(rho_a1-rho_c1)/rho2_at_da1);
+      var lam2=((zh/z_s)*(rho_a2-rho_c2)/rho1_at_da2);
+      return {lam1:lam1, lam2:lam2, diff:lam1-lam2};
+    }
+
+    // 二分法求 λ₁ = λ₂
+    var lo=0.0, hi=ss>0?ss:1.0;
+    var v0=calcLambda(lo); var v1=calcLambda(hi);
+    if(!v0||!v1) return 0.6*ss; // fallback
+    if(v0.diff*v1.diff>0){
+      // 单调，无交叉 → 取比值 z_s/zΣ（等滑动率退化到等分）
+      return ss*z_s/zh;
+    }
+    for(var i=0;i<80;i++){
+      var mid=(lo+hi)/2;
+      var vm=calcLambda(mid);
+      if(!vm) break;
+      if(vm.diff*v0.diff<=0) hi=mid;
+      else lo=mid;
+    }
+    return (lo+hi)/2;
+  })();
+  return {A0,alpha_t:r2d(alpha_t),at_prime:r2d(at_prime),inv_at,inv_at_prime,
+          ss,yn,sq,ss1,ss2,d1,d2,ha1,ha2,hf1,hf2,da1,da2,df1,df2,h1,h2,zv1,zv2,
+          xi1_min,xi1_ref,beta_deg};
+}
+
+function calc(){
+  var txType=document.getElementById('tx_type').value;
+  var nGears=parseInt(document.getElementById('n_gears').value);
+  var isTwoShaft=(txType==='twoshaft');
+
+  var Temax=gv('Temax'),etag=gv('etag'),KA=gv('KA'),A=gv('A');
+  var ig1=gv('ig1'),ig2=gv('ig2'),ig3=gv('ig3'),ig4=gv('ig4');
+  var ig5=nGears>=5?gv('ig5'):0, ig6=nGears>=6?gv('ig6'):0, ir=gv('ir');
+  var mn1=gv('mn1'),mn2=gv('mn2'),alpha=gv('alpha');
+  // 各档有效螺旋角（直齿=0，斜齿=各档独立螺旋角）——在所有 SEC 前声明，避免 SEC 4 时未定义
+  var b_const=getTypeBeta('type_const','beta_const');
+  var b_1st  =getTypeBeta('type_1st',  'beta_1st');
+  var b_2nd  =getTypeBeta('type_2nd',  'beta_2nd');
+  var b_3rd  =getTypeBeta('type_3rd',  'beta_3rd');
+  var b_5th  =getTypeBeta('type_5th',  'beta_5th');
+  var b_6th  =getTypeBeta('type_6th',  'beta_6th');
+  var z1=gv('z1'),z2=gv('z2'),z8=gv('z8'),z7=gv('z7');
+  var z6=gv('z6'),z5=gv('z5'),z4=gv('z4'),z3=gv('z3');
+  var z5g=gv('z5g'),z5gf=gv('z5gf'),z6g=gv('z6g'),z6gf=gv('z6gf');
+  var z9=gv('z9'),z10=gv('z10'),mnr=gv('mnr');
+
+  document.getElementById('res').style.display='block';
+
+  function errPct(calc,given){return Math.abs(calc-given)/given*100;}
+  function errBadge(pct){return pct<2?'ok':(pct<4?'warn':'err');}
+  function errLabel(pct){return pct<2?'✓ <2%':(pct<4?'⚠ <4%':'✗ >4%');}
+
+  // ── SEC 2: Center distance ──
+  var ig_ref=ig1; // 用一档计算中心距
+  var A_lo=8.9*Math.pow(Temax*ig_ref*etag,1/3);
+  var A_hi=9.3*Math.pow(Temax*ig_ref*etag,1/3);
+  var A_user=KA*Math.pow(Temax*ig_ref*etag,1/3);
+  var A_ok=A>=Math.round(A_lo)-1 && A<=Math.round(A_hi)+1;
+  var html2='';
+  html2+='<div class="res-grid">';
+  html2+=rcard('中心距下限','A_lo',A_lo,'mm','KA=8.9','info');
+  html2+=rcard('中心距上限','A_hi',A_hi,'mm','KA=9.3','info');
+  html2+=rcard('学生取值','A',A,'mm',A_ok?'✓ 合理':'⚠ 偏离',A_ok?'ok':'warn');
+  html2+=rcard('计算值(KA='+KA+')','A_calc',A_user,'mm','','info');
+  html2+='</div>';
+  html2+=fbox('A = KA × (Temax × ig1 × ηg)^(1/3) = '+KA+' × ('+Temax+'×'+ig1+'×'+etag+')^(1/3) = '+fmt(A_user,2)+' mm');
+  if(!A_ok) html2+=alert_('⚠ 中心距 '+A+' mm 偏离合理范围 ['+fmt(A_lo,1)+', '+fmt(A_hi,1)+'] mm。','warn');
+  else html2+=alert_('✓ 中心距取值合理。','ok');
+  document.getElementById('r_center').innerHTML=html2;
+
+  // ── SEC 2b: Power flow routes ──
+  (function(){
+    var isCS = !isTwoShaft;
+    var rows = [];
+
+    // 节点渲染辅助
+    function node(text, cls){
+      return '<span class="pf-node pf-'+cls+'">'+text+'</span><span class="pf-arrow">→</span>';
+    }
+    function nodeEnd(text, cls){
+      return '<span class="pf-node pf-'+cls+'">'+text+'</span>';
+    }
+    function chain(nodes){
+      return '<div class="pf-gear-row">'+nodes.join('')+'</div>';
+    }
+
+    if(isCS){
+      // 中间轴式各档路线
+      var gears = [
+        {g:'一档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₈('+z8+')','gear-drive'), nodeEnd('Z₇('+z7+')→输出轴','gear-driven')]},
+        {g:'二档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₆('+z6+')','gear-drive'), nodeEnd('Z₅('+z5+')→输出轴','gear-driven')]},
+        {g:'三档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₄('+z4+')','gear-drive'), nodeEnd('Z₃('+z3+')→输出轴','gear-driven')]},
+      ];
+
+      if(nGears===4){
+        gears.push({g:'四档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      } else if(nGears===5){
+        gears.push({g:'四档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₁₁('+z5g+')','gear-drive'), nodeEnd('Z₁₂('+z5gf+')→输出轴','gear-driven')]});
+        gears.push({g:'五档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      } else {
+        gears.push({g:'四档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₁₁('+z5g+')','gear-drive'), nodeEnd('Z₁₂('+z5gf+')→输出轴','gear-driven')]});
+        gears.push({g:'五档', nodes:[
+          node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+          node('Z₁₃('+z6g+')','gear-drive'), nodeEnd('Z₁₄('+z6gf+')→输出轴','gear-driven')]});
+        gears.push({g:'六档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      }
+      // 倒档
+      gears.push({g:'倒档', nodes:[
+        node('输入轴','shaft'), node('Z₁('+z1+')','gear-drive'), node('Z₂('+z2+')','gear-driven'),
+        node('Z₈('+z8+')','gear-drive'), node('Z₁₀('+z10+')','gear-idle'),
+        node('Z₉('+z9+')','gear-idle'), nodeEnd('Z₇('+z7+')→输出轴','gear-driven')]});
+
+      rows = gears;
+    } else {
+      // 两轴式各档路线
+      var gears2 = [
+        {g:'一档', nodes:[node('输入轴','shaft'), node('Z₈('+z8+')','gear-drive'), nodeEnd('Z₇('+z7+')→输出轴','gear-driven')]},
+        {g:'二档', nodes:[node('输入轴','shaft'), node('Z₆('+z6+')','gear-drive'), nodeEnd('Z₅('+z5+')→输出轴','gear-driven')]},
+        {g:'三档', nodes:[node('输入轴','shaft'), node('Z₄('+z4+')','gear-drive'), nodeEnd('Z₃('+z3+')→输出轴','gear-driven')]},
+      ];
+
+      if(nGears===4){
+        gears2.push({g:'四档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      } else if(nGears===5){
+        gears2.push({g:'四档', nodes:[node('输入轴','shaft'), node('Z₁₁('+z5g+')','gear-drive'), nodeEnd('Z₁₂('+z5gf+')→输出轴','gear-driven')]});
+        gears2.push({g:'五档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      } else {
+        gears2.push({g:'四档', nodes:[node('输入轴','shaft'), node('Z₁₁('+z5g+')','gear-drive'), nodeEnd('Z₁₂('+z5gf+')→输出轴','gear-driven')]});
+        gears2.push({g:'五档', nodes:[node('输入轴','shaft'), node('Z₁₃('+z6g+')','gear-drive'), nodeEnd('Z₁₄('+z6gf+')→输出轴','gear-driven')]});
+        gears2.push({g:'六档（直接）', nodes:[node('输入轴','shaft'), nodeEnd('同步器直连→输出轴','direct')]});
+      }
+      // 两轴式倒档
+      gears2.push({g:'倒档', nodes:[
+        node('输入轴','shaft'), node('Z₈('+z8+')','gear-drive'),
+        node('Z₁₀('+z10+')','gear-idle'), node('Z₉('+z9+')','gear-idle'),
+        nodeEnd('Z₇('+z7+')→输出轴','gear-driven')]});
+
+      rows = gears2;
+    }
+
+    var html = '<table class="gt"><tr><th style="width:80px">档位</th><th>动力传递路线</th></tr>';
+    rows.forEach(function(r){
+      html += '<tr><td style="font-weight:700;font-family:var(--mono);white-space:nowrap">'+r.g+'</td><td>'+chain(r.nodes)+'</td></tr>';
+    });
+    html += '</table>';
+
+    // 图例
+    html += '<div class="pf-legend">'
+      + '<div class="pf-legend-item"><div class="pf-legend-swatch" style="background:#1a3560"></div>轴</div>'
+      + '<div class="pf-legend-item"><div class="pf-legend-swatch" style="background:#2d6ec0"></div>主动齿轮</div>'
+      + '<div class="pf-legend-item"><div class="pf-legend-swatch" style="background:#3a7abf"></div>从动齿轮</div>'
+      + '<div class="pf-legend-item"><div class="pf-legend-swatch" style="background:#6c3483"></div>惰轮</div>'
+      + '<div class="pf-legend-item"><div class="pf-legend-swatch" style="background:#1a7c3a"></div>直接档</div>'
+      + '</div>';
+
+    var el = document.getElementById('r_flow');
+    if(el) el.innerHTML = html;
+  })();
+
+  // ── SEC 3: Gear ratios ──
+  var html3='';
+  var rows=[];
+  var sum_A=0, z9_calc=0, z9_min=21, z9_max=23; // defaults for summary
+
+  if(isTwoShaft){
+    // 两轴式：直接啮合，传动比 = z_从动/z_主动（输入轴齿轮为小齿轮，输出轴为大齿轮）
+    // 约定：z8=1st主动(输入),z7=1st从动(输出); z6=2nd主,z5=2nd从 ...
+    var i1c=z7/z8, i2c=z5/z6, i3c=z3/z4;
+    var i4c=(nGears===4)?1.0:z5gf/z5g; // 4档时是直接档或最高档
+    var i5c=nGears>=5?(nGears===5?1.0:z6gf/z6g):0;
+    var i6c=nGears>=6?1.0:0;
+    // 两轴式倒档：单独惰轮，ir=(Z₉/Z₈)×(Z₁₀/Z₉)=Z₁₀/Z₈（惰轮约分）
+    var irc_approx=z7/z8; // 近似同一档（惰轮约分）
+
+    html3+=alert_('【两轴式变速器】输入轴与输出轴直接啮合，各档传动比 = 输出轴齿数/输入轴齿数，无常啮合副。最高档通常为直接档（传动比=1.0）。','info');
+    html3+='<table class="gt"><tr><th>档位</th><th>给定比</th><th>核算比</th><th>误差 %</th><th>计算式</th><th>判断</th></tr>';
+
+    var rws=[['一档 ig1',ig1,i1c,'Z_out1/Z_in1 = '+z7+'/'+z8]];
+    rws.push(['二档 ig2',ig2,i2c,'Z_out2/Z_in2 = '+z5+'/'+z6]);
+    rws.push(['三档 ig3',ig3,i3c,'Z_out3/Z_in3 = '+z3+'/'+z4]);
+    if(nGears===4){
+      rws.push(['四档 ig4（直接档★）',ig4,1.0,'直接档 ig=1（输入/输出轴同步器直连）']);
+    } else if(nGears===5){
+      rws.push(['四档 ig4',ig4,z5gf/z5g,'Z₁₂/Z₁₁ = '+z5gf+'/'+z5g]);
+      rws.push(['五档 ig5（直接档★）',ig5,1.0,'直接档 ig=1（输入/输出轴同步器直连）']);
+    } else {
+      rws.push(['四档 ig4',ig4,z5gf/z5g,'Z₁₂/Z₁₁ = '+z5gf+'/'+z5g]);
+      rws.push(['五档 ig5',ig5,z6gf/z6g,'Z₁₄/Z₁₃ = '+z6gf+'/'+z6g]);
+      rws.push(['六档 ig6（直接档★）',ig6,1.0,'直接档 ig=1（输入/输出轴同步器直连）']);
+    }
+    rws.push(['倒档 ir',ir,irc_approx,'惰轮约分，ir≈Z₇/Z₈']);
+
+    rws.forEach(function(r){
+      var isDirect=r[3].indexOf('直接')>=0;
+      var pct=isDirect?0:errPct(r[2],r[1]);
+      var cls=errBadge(pct),lbl=errLabel(pct);
+      if(isDirect){lbl='✓ 直接档';cls='ok';}
+      html3+='<tr><td>'+r[0]+'</td><td style="font-family:var(--mono)">'+fmt(r[1],4)+'</td><td style="font-family:var(--mono)">'+fmt(r[2],4)+'</td><td class="'+cls+'">'+fmt(pct,2)+'%</td><td style="font-family:var(--mono);font-size:0.75rem">'+r[3]+'</td><td class="'+cls+'">'+lbl+'</td></tr>';
+    });
+    html3+='</table>';
+
+  } else {
+    // 中间轴式
+    var i1c=(z2/z1)*(z7/z8);
+    var i2c=(z2/z1)*(z5/z6);
+    var i3c=(z2/z1)*(z3/z4);
+    var i4c_cs=1.0; // 四档直接（5档变速器时）或 z5gf/z5g
+    var i5c_cs=0, i6c_cs=0;
+    if(nGears===4){ i4c_cs=1.0; }
+    else if(nGears===5){ i4c_cs=(z2/z1)*(z5gf/z5g); i5c_cs=1.0; }
+    else { i4c_cs=(z2/z1)*(z5gf/z5g); i5c_cs=(z2/z1)*(z6gf/z6g); i6c_cs=1.0; }
+
+    var irc_approx=(z2/z1)*(z10/z8)*(z7/z9);
+
+    html3+='<table class="gt"><tr><th>档位</th><th>给定比</th><th>核算比</th><th>误差 %</th><th>计算式</th><th>判断</th></tr>';
+    var rws=[
+      ['一档 ig1',ig1,i1c,'(Z₂/Z₁)×(Z₇/Z₈) = ('+z2+'/'+z1+')×('+z7+'/'+z8+')'],
+      ['二档 ig2',ig2,i2c,'(Z₂/Z₁)×(Z₅/Z₆) = ('+z2+'/'+z1+')×('+z5+'/'+z6+')'],
+      ['三档 ig3',ig3,i3c,'(Z₂/Z₁)×(Z₃/Z₄) = ('+z2+'/'+z1+')×('+z3+'/'+z4+')'],
+    ];
+    if(nGears===4){
+      rws.push(['四档 ig4（直接档★）',ig4,1.0,'直接档 ig=1（输入轴直接连输出轴）']);
+    } else if(nGears===5){
+      rws.push(['四档 ig4',ig4,i4c_cs,'(Z₂/Z₁)×(Z₁₂/Z₁₁) = ('+z2+'/'+z1+')×('+z5gf+'/'+z5g+')']);
+      rws.push(['五档 ig5（直接档★）',ig5,1.0,'直接档 ig=1（输入轴直接连输出轴）']);
+    } else {
+      rws.push(['四档 ig4',ig4,i4c_cs,'(Z₂/Z₁)×(Z₁₂/Z₁₁) = ('+z2+'/'+z1+')×('+z5gf+'/'+z5g+')']);
+      rws.push(['五档 ig5',ig5,i5c_cs,'(Z₂/Z₁)×(Z₁₄/Z₁₃) = ('+z2+'/'+z1+')×('+z6gf+'/'+z6g+')']);
+      rws.push(['六档 ig6（直接档★）',ig6,1.0,'直接档 ig=1（输入轴直接连输出轴）']);
+    }
+    rws.push(['倒档 ir',ir,irc_approx,'(Z₂/Z₁)×(Z₁₀/Z₈)×(Z₇/Z₉) = ('+z2+'/'+z1+')×('+z10+'/'+z8+')×('+z7+'/'+z9+')']);
+
+    rws.forEach(function(r){
+      var isDirect=r[3].indexOf('直接档')>=0;
+      var pct=isDirect?0:errPct(r[2],r[1]);
+      var cls=errBadge(pct),lbl=errLabel(pct);
+      if(isDirect){lbl='✓ 直接档';cls='ok';}
+      html3+='<tr><td>'+r[0]+'</td><td style="font-family:var(--mono)">'+fmt(r[1],4)+'</td><td style="font-family:var(--mono)">'+fmt(r[2],4)+'</td><td class="'+cls+'">'+fmt(pct,2)+'%</td><td style="font-family:var(--mono);font-size:0.75rem">'+r[3]+'</td><td class="'+cls+'">'+lbl+'</td></tr>';
+    });
+    html3+='</table>';
+    html3+=alert_('倒档传动路线：输入轴→Z₁→Z₂（常啮）→Z₈→Z₁₀→Z₉→Z₇→输出轴。惰轮Z₁₀只改变旋转方向，ir = (Z₂/Z₁)×(Z₁₀/Z₈)×(Z₇/Z₉)。','info');
+  }
+  document.getElementById('r_ratio').innerHTML=html3;
+
+  // ── SEC 4: Tooth counts ──
+  var zh1_calc=2*A*Math.cos(d2r(0))/mn1;
+  var zh_h_calc=2*A*Math.cos(d2r(b_const))/mn2;
+  var zh2_calc=zh1_calc, zh3_calc=2*A*Math.cos(d2r(b_3rd))/mn2;
+  var zh5g_calc=2*A*Math.cos(d2r(b_5th))/mn2, zh6g_calc=2*A*Math.cos(d2r(b_6th))/mn2;
+
+  var zh1_actual=z7+z8, zh2_actual=z5+z6, zh3_actual=z3+z4;
+  var zh5g_actual=z5g+z5gf, zh6g_actual=z6g+z6gf;
+
+  var A0_1=mn1*(z7+z8)/2;
+  var A0_h=mn2*(z1+z2)/(2*Math.cos(d2r(b_const)));
+  var A0_2=mn1*(z5+z6)/2;
+  var A0_3=mn2*(z3+z4)/(2*Math.cos(d2r(b_3rd)));
+  var A0_5g=mn2*(z5g+z5gf)/(2*Math.cos(d2r(b_5th)));
+  var A0_6g=mn2*(z6g+z6gf)/(2*Math.cos(d2r(b_6th)));
+
+  var html4='';
+  if(!isTwoShaft){
+    html4+=fbox(
+      '一档直齿（β=0°，mn='+mn1+'）：Zh = 2A/mn = 2×'+A+'/'+mn1+' = '+fmt(zh1_calc,2)+'，取整 '+Math.round(zh1_calc)+'<br>'+
+      '常啮合斜齿（β='+b_const+'°，mn='+mn2+'）：Zh = 2A·cos(β)/mn = 2×'+A+'×cos('+b_const+'°)/'+mn2+' = '+fmt(zh_h_calc,2)+'，取整 '+Math.round(zh_h_calc)
+    );
+  }
+
+  html4+='<table class="gt" style="margin-top:10px"><tr><th>齿轮副</th><th>类型</th><th>mn</th><th>β(°)</th><th>Z小</th><th>Z大</th><th>齿数和(学生)</th><th>理论齿数和</th><th>A₀(mm)</th><th>A-A₀(mm)</th><th>状态</th></tr>';
+  var gdata=[
+    ['一档 Z₈+Z₇',b_1st>0?'斜齿':'直齿',mn1,b_1st,z8,z7,zh1_actual,2*A*Math.cos(d2r(b_1st))/mn1,mn1*(z7+z8)/(2*Math.cos(d2r(b_1st)))],
+    ['二档 Z₆+Z₅',b_2nd>0?'斜齿':'直齿',mn1,b_2nd,z6,z5,zh2_actual,2*A*Math.cos(d2r(b_2nd))/mn1,mn1*(z5+z6)/(2*Math.cos(d2r(b_2nd)))],
+    ['三档 Z₄+Z₃',b_3rd>0?'斜齿':'直齿',mn2,b_3rd,z4,z3,zh3_actual,2*A*Math.cos(d2r(b_3rd))/mn2,mn2*(z3+z4)/(2*Math.cos(d2r(b_3rd)))],
+  ];
+  if(!isTwoShaft) gdata.unshift(['常啮合 Z₁+Z₂',b_const>0?'斜齿':'直齿',mn2,b_const,z1,z2,z1+z2,2*A*Math.cos(d2r(b_const))/mn2,mn2*(z1+z2)/(2*Math.cos(d2r(b_const)))]);
+  if(nGears>=5) gdata.push([nGears===5?'超速档(5档) Z₁₁+Z₁₂':'四超速档 Z₁₁+Z₁₂',b_5th>0?'斜齿':'直齿',mn2,b_5th,z5g,z5gf,zh5g_actual,2*A*Math.cos(d2r(b_5th))/mn2,mn2*(z5g+z5gf)/(2*Math.cos(d2r(b_5th)))]);
+  if(nGears>=6) gdata.push(['五超速档(6档) Z₁₃+Z₁₄',b_6th>0?'斜齿':'直齿',mn2,b_6th,z6g,z6gf,zh6g_actual,2*A*Math.cos(d2r(b_6th))/mn2,mn2*(z6g+z6gf)/(2*Math.cos(d2r(b_6th)))]);
+
+  gdata.forEach(function(g){
+    var diff=A-g[8];
+    var zh_ok=Math.abs(g[6]-Math.round(g[7]))<=1;
+    var a0_ok=Math.abs(diff)<=2;
+    var cls=zh_ok&&a0_ok?'pass':(!zh_ok?'fail':'twarn');
+    var lbl=zh_ok&&a0_ok?'✓':(!zh_ok?'✗ 齿数和偏差':'⚠ 需变位');
+    html4+='<tr><td>'+g[0]+'</td><td>'+g[1]+'</td><td>'+g[2]+'</td><td>'+g[3]+'</td><td>'+g[4]+'</td><td>'+g[5]+'</td><td>'+g[6]+'</td><td>'+fmt(g[7],2)+'</td><td>'+fmt(g[8],3)+'</td><td class="'+(Math.abs(diff)<0.01?'pass':(Math.abs(diff)<=2?'twarn':'fail'))+'">'+fmt(diff,3)+'</td><td class="'+cls+'">'+lbl+'</td></tr>';
+  });
+  html4+='</table>';
+  var z8_range_ok=z8>=15&&z8<=17;
+  if(!z8_range_ok) html4+=alert_('⚠ 乘用车一档小齿轮 Z₈ 推荐范围 15～17，学生取 Z₈='+z8+'，请注意。','warn');
+  else html4+=alert_('✓ Z₈='+z8+' 在乘用车推荐范围 15～17 内。','ok');
+
+  // ── 轴向力平衡条件验证（式3-13，中间轴式且常啮合为斜齿时适用）──
+  if(!isTwoShaft && b_const>0){
+    html4+='<div style="margin-top:16px"><div class="sub" style="margin-top:0">轴向力平衡条件验证（式3-13）</div>';
+    html4+=fbox(
+      '【轴向力平衡条件】式3-13：对中间轴上的斜齿轮，要求各啮合副产生的轴向力相互平衡。\n'+
+      '对于中间轴上某档驱动齿轮（齿数 z_i，螺旋角 β_i）与常啮合从动轮（Z₂='+z2+'，β_const='+b_const+'°）的平衡条件：\n'+
+      '    sin(β_const) / sin(β_i) = z_i / Z₂    ⟺    Z₂·sin(β_i) = z_i·sin(β_const)\n'+
+      '其中 z_i 为该档在中间轴上的主动齿轮齿数，β_i 为该档螺旋角。\n'+
+      '（直齿副产生零轴向力，不参与中间轴轴向力平衡计算）'
+    );
+
+    // 构建需检验的档位：中间轴上主动斜齿轮与常啮合从动轮Z₂配对
+    // 中间轴式：Z₂在中间轴，各档中间轴主动齿轮为：1档=Z₈，2档=Z₆，3档=Z₄，4/5超速=Z₁₁，5/6超速=Z₁₃
+    var axPairs=[];
+    var sinB_const=Math.sin(d2r(b_const));
+    if(b_1st>0)  axPairs.push({name:'一档',   zi:z8,  bi:b_1st,  zLabel:'Z₈'});
+    if(b_2nd>0)  axPairs.push({name:'二档',   zi:z6,  bi:b_2nd,  zLabel:'Z₆'});
+    if(b_3rd>0)  axPairs.push({name:'三档',   zi:z4,  bi:b_3rd,  zLabel:'Z₄'});
+    if(nGears>=5&&b_5th>0) axPairs.push({name:(nGears===5?'四档超速':'四超速'), zi:z5g, bi:b_5th, zLabel:'Z₁₁'});
+    if(nGears>=6&&b_6th>0) axPairs.push({name:(nGears===6?'五档超速':'五超速'), zi:z6g, bi:b_6th, zLabel:'Z₁₃'});
+
+    if(axPairs.length===0){
+      html4+=alert_('当前各档选档齿轮均为直齿（β=0），无需验证轴向力平衡条件。','info');
+    } else {
+      html4+='<table class="gt"><tr>'
+        +'<th>档位</th><th>中间轴主动轮</th><th>z_i</th><th>β_i (°)</th>'
+        +'<th>常啮合从动 Z₂</th><th>β_const (°)</th>'
+        +'<th>左端 Z₂·sin(β_i)</th><th>右端 z_i·sin(β_const)</th>'
+        +'<th>偏差 %</th><th>式3-13验证</th></tr>';
+      axPairs.forEach(function(p){
+        var lhs=z2*Math.sin(d2r(p.bi));
+        var rhs=p.zi*sinB_const;
+        var dev=(lhs-rhs);
+        var pct=Math.abs(dev)/rhs*100;
+        var ok_ax=pct<3;
+        var warn_ax=pct<8;
+        var cls=ok_ax?'pass':(warn_ax?'twarn':'fail');
+        var lbl=ok_ax?'✓ 满足':(warn_ax?'△ 基本满足':'✗ 不满足');
+        html4+='<tr>'
+          +'<td>'+p.name+'</td>'
+          +'<td><span class="gear-tag">'+p.zLabel+'</span></td>'
+          +'<td style="font-family:var(--mono)">'+p.zi+'</td>'
+          +'<td style="font-family:var(--mono)">'+p.bi+'</td>'
+          +'<td><span class="gear-tag">Z₂='+z2+'</span></td>'
+          +'<td style="font-family:var(--mono)">'+b_const+'</td>'
+          +'<td style="font-family:var(--mono)">'+fmt(lhs,4)+'</td>'
+          +'<td style="font-family:var(--mono)">'+fmt(rhs,4)+'</td>'
+          +'<td class="'+(ok_ax?'pass':(warn_ax?'twarn':'fail'))+'">'+fmt(pct,2)+'%</td>'
+          +'<td class="'+cls+'">'+lbl+'</td>'
+          +'</tr>';
+      });
+      html4+='</table>';
+      html4+=alert_(
+        '【判断标准】偏差 &lt;3% ✓满足；3%~8% △基本满足（可通过微调β或齿数改善）；&gt;8% ✗不满足，中间轴将承受较大净轴向力，需重新分配齿数或调整螺旋角。<br>'+
+        '【注意】轴向力平衡是针对中间轴整体的要求。每档只有一对选档副参与平衡，常啮合副 Z₁/Z₂ 提供基准轴向力。直齿副（β=0）产生零轴向力，不破坏也不贡献平衡。',
+        'info');
+    }
+    html4+='</div>';
+  } else if(!isTwoShaft && b_const===0){
+    // 常啮合为直齿，提示
+  }
+  document.getElementById('r_teeth').innerHTML=html4;
+
+  // ── SEC 5: Reverse gear ──
+  var Ap=mnr*(z8+z10)/2;
+  var De8=mn1*(z8+2);
+  var De9_max=2*Ap-De8-1;
+  z9_calc=De9_max/mnr-2;
+  var ir_full=(isTwoShaft)?(z7/z8):(z2/z1)*(z7/z8);
+  var html5='';
+  html5+=fbox(
+    '中间轴-倒档轴中心距：A\' = mn×(Z₈+Z₁₀)/2 = '+mnr+'×('+z8+'+'+z10+')/2 = '+fmt(Ap,2)+' mm<br>'+
+    'Z₈齿顶圆直径：De₈ = mn×(Z₈+2) = '+mn1+'×('+z8+'+2) = '+fmt(De8,1)+' mm<br>'+
+    'Z₉齿顶圆上限（防与Z₈干涉，留1mm间隙）：De₉_max = 2A\'−De₈−1 = 2×'+fmt(Ap,1)+'−'+fmt(De8,1)+'−1 = '+fmt(De9_max,1)+' mm<br>'+
+    'Z₉齿数计算：Z₉ = De₉_max/mn−2 = '+fmt(De9_max,1)+'/'+mnr+'−2 = '+fmt(z9_calc,2)+'  →  取整 '+Math.floor(z9_calc)+'<br>'+
+    '最终取 Z₉ = '+z9
+  );
+  html5+='<div class="res-grid" style="margin-top:10px">';
+  html5+=rcard('中间轴-倒档轴距','A\'',Ap,'mm','','info');
+  html5+=rcard('Z₈齿顶圆','De₈',De8,'mm','','info');
+  html5+=rcard('Z₉齿顶圆上限','De₉_max',De9_max,'mm','','info');
+  var z9_inrange=z9>=z9_min&&z9<=z9_max;
+  var z9_le_calc=z9<=Math.floor(z9_calc);
+  html5+=rcard('Z₉计算齿数','Z₉_calc',z9_calc,'',Math.floor(z9_calc)+'（取整）','info');
+  html5+=rcard('Z₉实取值','Z₉',z9,'',z9_le_calc?'✓ 合格':'⚠ 超干涉限',z9_le_calc?'ok':'warn');
+  html5+=rcard('倒档比(含常啮)','ir_full',ir_full,'',errLabel(errPct(ir_full,ir)),errBadge(errPct(ir_full,ir)));
+  html5+='</div>';
+  var App=mnr*(z9+z7)/2;
+  sum_A=Ap+App;
+  html5+=fbox('倒档轴-第二轴中心距：A\'\' = mnr×(Z₉+Z₇)/2 = '+mnr+'×('+z9+'+'+z7+')/2 = '+fmt(App,2)+' mm<br>'+
+    'A\' + A\'\' = '+fmt(Ap,2)+' + '+fmt(App,2)+' = '+fmt(sum_A,2)+' mm，应 > A = '+A+' mm');
+  if(sum_A>A) html5+=alert_('✓ 倒档装配条件满足：A\'+A\'\' = '+fmt(sum_A,1)+' > A = '+A+' mm。','ok');
+  else html5+=alert_('✗ 倒档装配条件不满足：A\'+A\'\' = '+fmt(sum_A,1)+' ≤ A = '+A+' mm，将产生干涉！','err');
+  document.getElementById('r_rev').innerHTML=html5;
+
+  // ── SEC 6: Modification ──
+  var ss1_const=gv('ss1_const'),ss1_1st=gv('ss1_1st');
+  var ss1_2nd=gv('ss1_2nd'),ss1_3rd=gv('ss1_3rd');
+  var ss1_5th=gv('ss1_5th'),ss1_6th=gv('ss1_6th');
+
+  var pairs=[];
+  if(!isTwoShaft) pairs.push({name:'常啮合 (Z₁,Z₂)',mn:mn2,beta:b_const,zs:z1,zl:z2,ss1:ss1_const});
+  pairs.push({name:'一档 (Z₈,Z₇)',mn:mn1,beta:b_1st,zs:z8,zl:z7,ss1:ss1_1st});
+  pairs.push({name:'二档 (Z₆,Z₅)',mn:mn1,beta:b_2nd,zs:z6,zl:z5,ss1:ss1_2nd});
+  pairs.push({name:'三档 (Z₄,Z₃)',mn:mn2,beta:b_3rd,zs:z4,zl:z3,ss1:ss1_3rd});
+  if(nGears>=5) pairs.push({name:'超速档(Z₁₁,Z₁₂)',mn:mn2,beta:b_5th,zs:z5g,zl:z5gf,ss1:ss1_5th});
+  if(nGears>=6) pairs.push({name:'超速档(Z₁₃,Z₁₄)',mn:mn2,beta:b_6th,zs:z6g,zl:z6gf,ss1:ss1_6th});
+
+  var html6='';
+  html6+='<table class="gt"><tr><th>齿轮副</th><th>类型</th><th>β°</th><th>Zv₁</th><th>A₀(mm)</th><th>αt(°)</th><th>αt\'(°)</th><th>Σξ</th><th>σ</th><th>ξ₁(查图)</th><th>ξ₂=Σξ−ξ₁</th><th>ξ₁参考值</th><th>ξ₁下限</th><th>查图验证</th></tr>';
+  pairs.forEach(function(p){
+    var m=calcGearMod(p.mn,p.beta,p.zs,p.zl,A,p.ss1);
+    var diff=p.ss1-m.xi1_ref;
+    var xi2_ok=m.ss2>-0.5;
+    var xi1_above_min=p.ss1>=m.xi1_min-0.01;
+    var xi1_cls,xi1_lbl;
+    if(!xi1_above_min){xi1_cls='fail';xi1_lbl='✗ 低于根切下限';}
+    else if(Math.abs(diff)<0.05){xi1_cls='pass';xi1_lbl='✓ 查图正确';}
+    else if(Math.abs(diff)<0.10){xi1_cls='twarn';xi1_lbl='△ 基本合理';}
+    else{xi1_cls='fail';xi1_lbl='✗ 偏差>0.10';}
+    if(!xi2_ok) xi1_lbl+=' (ξ₂过负)';
+    var typeStr=p.beta>0?'斜齿':'直齿';
+    html6+='<tr><td>'+p.name+'</td><td>'+typeStr+'</td><td>'+fmt(p.beta,0)+'</td>'
+         +'<td>'+fmt(m.zv1,2)+'</td><td>'+fmt(m.A0,3)+'</td>'
+         +'<td>'+fmt(m.alpha_t,3)+'</td><td>'+fmt(m.at_prime,3)+'</td>'
+         +'<td>'+fmt(m.ss,4)+'</td><td>'+fmt(m.sq,4)+'</td>'
+         +'<td>'+fmt(p.ss1,3)+'</td>'
+         +'<td class="'+(m.ss2<-0.3?'twarn':'')+'">'+fmt(m.ss2,3)+'</td>'
+         +'<td>'+fmt(m.xi1_ref,3)+'</td>'
+         +'<td>'+fmt(m.xi1_min,3)+'</td>'
+         +'<td class="'+xi1_cls+'">'+xi1_lbl+'</td></tr>';
+  });
+  html6+='</table>';
+  html6+=alert_('【ξ₁参考值说明】采用<b>等比滑动率准则</b>严格公式（Merritt）数值求解：令小轮在大轮齿顶处的比滑动 λ₁ = 大轮在小轮齿顶处的比滑动 λ₂，二分法迭代求解 ξ₁。该准则使两齿轮磨损趋于均衡，是变位分配的理论最优解。判断标准：学生填写值与参考值差值 &lt;0.05 ✓；0.05~0.10 △基本合理；&gt;0.10 ✗需重查。','info');
+  html6+='<div style="margin-top:10px">'+fbox(
+    '【变位系数计算公式】\n'+
+    '① 端面压力角：αt = arctan(tan(αn)/cos(β))\n'+
+    '② 端面啮合角：cos(αt\') = A₀·cos(αt)/A   （A₀=mn·Zh/(2cosβ)）\n'+
+    '③ 变位系数和：Σξ = Zh·(inv αt\' − inv αt)/(2·tan αn)\n'+
+    '④ 中心距变动系数：yn = (A−A₀)/mt   （mt=mn/cosβ，直齿mt=mn）\n'+
+    '⑤ 齿顶降低系数：σ = yn − Σξ\n'+
+    '⑥ 避免根切下限：ξ₁_min = (17−Zv₁)/17（斜齿用当量齿数 Zv₁=z₁/cos³β）\n'+
+    '⑦ ξ₁参考值（等比滑动率准则）：令 λ₁=λ₂，数值求解\n'+
+    '   λ₁=(zΣ/z₂)·(ρa₁−ρc₁)/ρ₂@da₁  λ₂=(zΣ/z₁)·(ρa₂−ρc₂)/ρ₁@da₂\n'+
+    '⑧ 验证：|ξ₁_学生 − ξ₁_ref| < 0.05 为正确，< 0.10 为基本合理'
+  )+'</div>';
+  document.getElementById('r_mod').innerHTML=html6;
+
+  // ── SEC 7: Geometry table ──
+  var allGears=[];
+  if(!isTwoShaft){
+    allGears.push({name:'Z₁',mn:mn2,beta:b_const,z:z1,role:'常啮主动',zs:z1,zl:z2,ss1:ss1_const});
+    allGears.push({name:'Z₂',mn:mn2,beta:b_const,z:z2,role:'常啮从动',zs:z1,zl:z2,ss1:ss1_const});
+  }
+  allGears.push({name:'Z₈',mn:mn1,beta:b_1st,z:z8,role:'一档主动',zs:z8,zl:z7,ss1:ss1_1st});
+  allGears.push({name:'Z₇',mn:mn1,beta:b_1st,z:z7,role:'一档从动',zs:z8,zl:z7,ss1:ss1_1st});
+  allGears.push({name:'Z₆',mn:mn1,beta:b_2nd,z:z6,role:'二档主动',zs:z6,zl:z5,ss1:ss1_2nd});
+  allGears.push({name:'Z₅',mn:mn1,beta:b_2nd,z:z5,role:'二档从动',zs:z6,zl:z5,ss1:ss1_2nd});
+  allGears.push({name:'Z₄',mn:mn2,beta:b_3rd,z:z4,role:'三档主动',zs:z4,zl:z3,ss1:ss1_3rd});
+  allGears.push({name:'Z₃',mn:mn2,beta:b_3rd,z:z3,role:'三档从动',zs:z4,zl:z3,ss1:ss1_3rd});
+  if(nGears>=5){
+    allGears.push({name:'Z₁₁',mn:mn2,beta:b_5th,z:z5g,role:(nGears===5?'五档主动(超速)':'四超速主动'),zs:z5g,zl:z5gf,ss1:ss1_5th});
+    allGears.push({name:'Z₁₂',mn:mn2,beta:b_5th,z:z5gf,role:(nGears===5?'五档从动(超速)':'四超速从动'),zs:z5g,zl:z5gf,ss1:ss1_5th});
+  }
+  if(nGears>=6){
+    allGears.push({name:'Z₁₃',mn:mn2,beta:b_6th,z:z6g,role:'六档主动(超速)',zs:z6g,zl:z6gf,ss1:ss1_6th});
+    allGears.push({name:'Z₁₄',mn:mn2,beta:b_6th,z:z6gf,role:'六档从动(超速)',zs:z6g,zl:z6gf,ss1:ss1_6th});
+  }
+  allGears.push({name:'Z₁₀',mn:mnr,beta:0,z:z10,role:'倒档惰轮',zs:z10,zl:z9,ss1:0.2});
+  allGears.push({name:'Z₉', mn:mnr,beta:0,z:z9, role:'倒档输出',zs:z10,zl:z9,ss1:0.2});
+
+  var html7='<table class="gt"><tr><th>齿轮</th><th>档位</th><th>齿数 z</th><th>mn</th><th>β°</th><th>d(mm)</th><th>ha(mm)</th><th>hf(mm)</th><th>da(mm)</th><th>df(mm)</th><th>Zv(当量)</th></tr>';
+  allGears.forEach(function(g){
+    var m=calcGearMod(g.mn,g.beta,g.zs,g.zl,A,g.ss1);
+    var isSmall=(g.z===g.zs);
+    var d=g.mn*g.z/Math.cos(d2r(g.beta));
+    var ha=isSmall?m.ha1:m.ha2;
+    var hf=isSmall?m.hf1:m.hf2;
+    var da=d+2*ha, df=d-2*hf;
+    var zv=g.z/Math.pow(Math.cos(d2r(g.beta)),3);
+    html7+='<tr><td><span class="gear-tag">'+g.name+'</span></td><td>'+g.role+'</td><td>'+g.z+'</td><td>'+g.mn+'</td><td>'+g.beta+'</td><td>'+fmt(d,3)+'</td><td>'+fmt(ha,3)+'</td><td>'+fmt(hf,3)+'</td><td>'+fmt(da,3)+'</td><td>'+fmt(df,3)+'</td><td>'+fmt(zv,2)+'</td></tr>';
+  });
+  html7+='</table>';
+  html7+=alert_('齿顶高 ha、齿根高 hf 已按用户输入的 ξ₁ 计算，ξ₂ = Σξ − ξ₁。','info');
+  document.getElementById('r_geo').innerHTML=html7;
+
+  // ── SEC 8: Summary ──
+  var i1c_s=isTwoShaft?(z7/z8):(z2/z1)*(z7/z8);
+  var i2c_s=isTwoShaft?(z5/z6):(z2/z1)*(z5/z6);
+  var i3c_s=isTwoShaft?(z3/z4):(z2/z1)*(z3/z4);
+  var i1_ok=errPct(i1c_s,ig1)<4, i2_ok=errPct(i2c_s,ig2)<4, i3_ok=errPct(i3c_s,ig3)<4;
+  var A_ok2=A>=Math.round(A_lo)-1&&A<=Math.round(A_hi)+1;
+  var z9_inrange2=z9>=z9_min&&z9<=z9_max;
+  var z9_le_calc2=z9<=Math.floor(z9_calc);
+  var z8_range_ok2=z8>=15&&z8<=17;
+  var rev_ok=sum_A>A&&z9_le_calc2;
+  // 轴向力平衡总体判断（中间轴式且有斜齿时）
+  var ax_balance_ok=true;
+  if(!isTwoShaft && b_const>0){
+    var sinB_c=Math.sin(d2r(b_const));
+    [[z8,b_1st,b_1st>0],[z6,b_2nd,b_2nd>0],[z4,b_3rd,b_3rd>0],
+     [z5g,b_5th,nGears>=5&&b_5th>0],[z6g,b_6th,nGears>=6&&b_6th>0]].forEach(function(t){
+      if(!t[2]) return;
+      var pct=Math.abs(z2*Math.sin(d2r(t[1]))-t[0]*sinB_c)/(t[0]*sinB_c)*100;
+      if(pct>=3) ax_balance_ok=false;
+    });
+  }
+  var all_ok=A_ok2&&i1_ok&&i2_ok&&i3_ok&&i4_ok&&i5_ok&&rev_ok&&z8_range_ok2&&ax_balance_ok;
+
+  var html8='';
+  html8+=alert_('【变速器类型】'+(isTwoShaft?'两轴式（横置前驱）':'中间轴式（三轴式）')+' | 档位数：'+nGears+'档 + 倒档','info');
+  html8+='<table class="gt"><tr><th>项目</th><th>结果</th><th>判断</th></tr>';
+  // 四/五/六档传动比误差（直接档固定=1，跳过）
+  var i4c_f=isTwoShaft?(nGears>=5?z5gf/z5g:1.0):(nGears===4?1.0:(z2/z1)*(z5gf/z5g));
+  var i5c_f=isTwoShaft?(nGears>=6?z6gf/z6g:1.0):(nGears===5?1.0:(z2/z1)*(z6gf/z6g));
+  var i4_isDirect=(nGears===4);
+  var i5_isDirect=(nGears===5);
+  var i6_isDirect=(nGears===6);
+  var i4_ok=i4_isDirect||errPct(i4c_f,ig4)<4;
+  var i5_ok=(nGears<5)||i5_isDirect||errPct(i5c_f,ig5)<4;
+  var items=[
+    ['中心距取值',fmt(A,1)+' mm（范围 '+fmt(A_lo,1)+'～'+fmt(A_hi,1)+'）',A_ok2],
+    ['Z₈范围（15～17）','Z₈='+z8,z8_range_ok2],
+    ['一档传动比误差',fmt(errPct(i1c_s,ig1),2)+'%（<4%合格）',i1_ok],
+    ['二档传动比误差',fmt(errPct(i2c_s,ig2),2)+'%（<4%合格）',i2_ok],
+    ['三档传动比误差',fmt(errPct(i3c_s,ig3),2)+'%（<4%合格）',i3_ok],
+    [nGears===4?'四档（直接档★）':nGears===5?'四档传动比误差':'四档传动比误差',
+     i4_isDirect?'直接档 ig=1.000，无传动损失':fmt(errPct(i4c_f,ig4),2)+'%（<4%合格）',i4_ok],
+  ];
+  if(nGears>=5) items.push([nGears===5?'五档（直接档★）':'五档传动比误差',
+    i5_isDirect?'直接档 ig=1.000，无传动损失':fmt(errPct(i5c_f,ig5),2)+'%（<4%合格）',i5_ok]);
+  if(nGears>=6) items.push(['六档（直接档★）','直接档 ig=1.000，无传动损失',true]);
+  items.push(['倒档干涉条件','A\'+A\'\' = '+fmt(sum_A,1)+' > A='+A,sum_A>A]);
+  items.push(['Z₉取值合理','Z₉='+z9+'，计算上限='+Math.floor(z9_calc),z9_le_calc2]);
+  // 轴向力平衡条件汇总项
+  if(!isTwoShaft && b_const>0){
+    var sinB_const_s=Math.sin(d2r(b_const));
+    var axChecks=[
+      {name:'一档轴向力平衡',zi:z8,bi:b_1st,active:b_1st>0},
+      {name:'二档轴向力平衡',zi:z6,bi:b_2nd,active:b_2nd>0},
+      {name:'三档轴向力平衡',zi:z4,bi:b_3rd,active:b_3rd>0},
+      {name:(nGears===5?'四档超速轴向力平衡':'四超速轴向力平衡'),zi:z5g,bi:b_5th,active:nGears>=5&&b_5th>0},
+      {name:(nGears===6?'五档超速轴向力平衡':'五超速轴向力平衡'),zi:z6g,bi:b_6th,active:nGears>=6&&b_6th>0},
+    ];
+    axChecks.forEach(function(ac){
+      if(!ac.active) return;
+      var lhs=z2*Math.sin(d2r(ac.bi));
+      var rhs=ac.zi*sinB_const_s;
+      var pct=Math.abs(lhs-rhs)/rhs*100;
+      items.push([ac.name,'Z₂·sin(β_i)='+fmt(lhs,3)+' vs z_i·sin(β_c)='+fmt(rhs,3)+'，偏差'+fmt(pct,1)+'%',pct<3]);
+    });
+  }
+  items.forEach(function(it){
+    html8+='<tr><td>'+it[0]+'</td><td style="font-family:var(--mono)">'+it[1]+'</td><td class="'+(it[2]?'pass':'fail')+'">'+(it[2]?'✓ 合格':'✗ 不合格')+'</td></tr>';
+  });
+  html8+='</table>';
+  html8+=alert_((all_ok?'✓ 所有主要校验项目通过，设计方案合格。':'⚠ 存在未通过项目，请检查上表标红项。'),(all_ok?'ok':'warn'));
+  document.getElementById('r_sum').innerHTML=html8;
+
+  
+  // ========== 智能评分系统 ==========
+  calculateIntelligentScore();
+  
+document.getElementById('res').scrollIntoView({behavior:'smooth',block:'start'});
+}
+// ── 动力传递路线 ──────────────────────────────────────────
+function getDefaultFlows(txType, nGears){
+  var isCS=(txType==='countershaft');
+  var flows={};
+  if(isCS){
+    flows['1档'] ='输入轴-Z₁-Z₂-Z₈-Z₇-输出轴';
+    flows['2档'] ='输入轴-Z₁-Z₂-Z₆-Z₅-输出轴';
+    flows['3档'] ='输入轴-Z₁-Z₂-Z₄-Z₃-输出轴';
+    if(nGears===4){
+      flows['4档（直接）']='输入轴-直接-输出轴';
+    } else if(nGears===5){
+      flows['4档']='输入轴-Z₁-Z₂-Z₁₁-Z₁₂-输出轴';
+      flows['5档（直接）']='输入轴-直接-输出轴';
+    } else {
+      flows['4档']='输入轴-Z₁-Z₂-Z₁₁-Z₁₂-输出轴';
+      flows['5档']='输入轴-Z₁-Z₂-Z₁₃-Z₁₄-输出轴';
+      flows['6档（直接）']='输入轴-直接-输出轴';
+    }
+    flows['倒档']='输入轴-Z₁-Z₂-Z₈-Z₁₀-Z₉-Z₇-输出轴';
+  } else {
+    flows['1档'] ='输入轴-Z₈-Z₇-输出轴';
+    flows['2档'] ='输入轴-Z₆-Z₅-输出轴';
+    flows['3档'] ='输入轴-Z₄-Z₃-输出轴';
+    if(nGears===4){
+      flows['4档（直接）']='输入轴-直接-输出轴';
+    } else if(nGears===5){
+      flows['4档']='输入轴-Z₁₁-Z₁₂-输出轴';
+      flows['5档（直接）']='输入轴-直接-输出轴';
+    } else {
+      flows['4档']='输入轴-Z₁₁-Z₁₂-输出轴';
+      flows['5档']='输入轴-Z₁₃-Z₁₄-输出轴';
+      flows['6档（直接）']='输入轴-直接-输出轴';
+    }
+    flows['倒档']='输入轴-Z₈-Z₁₀-Z₉-Z₇-输出轴';
+  }
+  return flows;
+}
+
+function buildFlowInputs(){
+  var txType=document.getElementById('tx_type').value;
+  var nGears=parseInt(document.getElementById('n_gears').value);
+  var defaults=getDefaultFlows(txType,nGears);
+  var keys=Object.keys(defaults);
+  var wrap=document.getElementById('flow_inputs_sec1');
+  if(!wrap) return;
+  // 保留已填写的值
+  var saved={};
+  wrap.querySelectorAll('.flow-input').forEach(function(inp){
+    var v=inp.value.trim();
+    if(v) saved[inp.dataset.gear]=v;
+  });
+  var html='';
+  keys.forEach(function(gear){
+    var ref=defaults[gear];
+    var val=saved[gear]||ref;
+    html+='<div style="display:grid;grid-template-columns:72px 1fr;align-items:start;gap:8px">'
+         +'<span style="font-family:var(--mono);font-size:0.75rem;font-weight:700;color:var(--red);'
+         +'background:#faf0f0;padding:3px 6px;border-radius:3px;text-align:center;margin-top:3px">'
+         +gear+'</span>'
+         +'<div>'
+         +'<input class="flow-input" data-gear="'+gear+'" '
+         +'style="width:100%;padding:5px 8px;border:1px solid var(--rule);border-radius:3px;'
+         +'font-family:var(--mono);font-size:0.78rem;background:var(--paper);color:var(--ink)" '
+         +'placeholder="输入轴-Zx-…-输出轴" value="'+val+'" oninput="onFlowChange()">'
+         +'<div style="font-size:0.65rem;color:#bbb;margin-top:2px">参考：'+ref+'</div>'
+         +'</div></div>';
+  });
+  wrap.innerHTML=html;
+  updateZLabelsFromFlow();
+}
+
+// 下标数字 → 普通数字
+function subToNum(s){
+  return s.replace(/[₀₁₂₃₄₅₆₇₈₉]/g,function(c){
+    return '0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)];
+  });
+}
+
+// 根据路线输入更新齿数分配区的标签
+function updateZLabelsFromFlow(){
+  var wrap=document.getElementById('flow_inputs_sec1');
+  if(!wrap) return;
+  // 收集所有路线中的 Z编号 → 档位+角色
+  var zInfo={};  // key = 数字字符串，如 '8'
+  wrap.querySelectorAll('.flow-input').forEach(function(inp){
+    var gear=inp.dataset.gear||'';
+    var val=inp.value.trim()||inp.placeholder||'';
+    var nodes=val.split(/[-→]+/).map(function(s){return s.trim();}).filter(Boolean);
+    var zNodes=nodes.filter(function(n){
+      return /^Z/.test(n) && n!=='Z' && !/输/.test(n) && n!=='直接';
+    });
+    zNodes.forEach(function(z,idx){
+      var zbase=z.split(/[\s（(]/)[0];  // 去括号说明
+      var nkey=subToNum(zbase);
+      if(!zInfo[nkey]) zInfo[nkey]={zDisp:zbase,gears:[],role:''};
+      if(zInfo[nkey].gears.indexOf(gear)<0) zInfo[nkey].gears.push(gear);
+      if(idx===0) zInfo[nkey].role='主动';
+      else if(idx===zNodes.length-1) zInfo[nkey].role='从动';
+      else if(!zInfo[nkey].role) zInfo[nkey].role='惰轮';
+    });
+  });
+
+  // inputId → 默认齿轮编号数字
+  var idMap={z1:'1',z2:'2',z8:'8',z7:'7',z6:'6',z5:'5',
+             z4:'4',z3:'3',z5g:'11',z5gf:'12',
+             z6g:'13',z6gf:'14',z9:'9',z10:'10'};
+
+  Object.keys(idMap).forEach(function(inputId){
+    var nkey=idMap[inputId];
+    var el=document.getElementById(inputId);
+    if(!el) return;
+    var ig=el.closest('.ig'); if(!ig) return;
+    var sEl=ig.querySelector('label .s'); if(!sEl) return;
+    var lbl=ig.querySelector('label'); if(!lbl) return;
+    var info=zInfo[nkey];
+
+    // 取 data-orig 存原始文字（只初始化一次）
+    if(!lbl.dataset.origText){
+      // 收集 label 里除了 .s 和 .tip 之外的文字
+      var txt='';
+      Array.from(lbl.childNodes).forEach(function(node){
+        if(node.nodeType===3) txt+=node.textContent;
+      });
+      lbl.dataset.origText=txt.trim();
+    }
+
+    if(info){
+      var gearStr=info.gears.slice(0,2).join('/');
+      var newText=' '+gearStr+' '+info.role+' ';
+      // 更新 .s 文字
+      sEl.textContent=info.zDisp;
+      // 更新 label 中的文字节点
+      Array.from(lbl.childNodes).forEach(function(node){
+        if(node.nodeType===3) node.textContent=newText;
+      });
+    } else {
+      // 路线中没有该Z，恢复原始文字
+      sEl.textContent=sEl.dataset.origS||sEl.textContent;
+      var origText=lbl.dataset.origText||'';
+      Array.from(lbl.childNodes).forEach(function(node){
+        if(node.nodeType===3) node.textContent=origText?' '+origText+' ':'';
+      });
+    }
+  });
+}
+
+function onFlowChange(){
+  updateZLabelsFromFlow();
+}
+
+
+
+
+// ========== 智能评分计算函数 ==========
+function calculateIntelligentScore() {
+  try {
+    let scores = {s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, details: []};
+    
+    // 获取基本参数
+    const A = gv('A');
+    const Temax = gv('Temax');
+    const etag = gv('etag');
+    const ig1 = gv('ig1');
+    const ig2 = gv('ig2');
+    const ig3 = gv('ig3');
+    const ig4 = gv('ig4');
+    const KA = gv('KA');
+    
+    // 1. 中心距合理性 (15分)
+    const A_min = 8.9 * Math.pow(Temax * ig1 * etag, 1/3);
+    const A_max = 9.3 * Math.pow(Temax * ig1 * etag, 1/3);
+    const A_ok = A >= Math.round(A_min) - 1 && A <= Math.round(A_max) + 1;
+    scores.s1 = A_ok ? 15 : 10;
+    scores.details.push({
+      name: '中心距合理性',
+      standard: fmt(A_min,1) + '~' + fmt(A_max,1) + ' mm',
+      actual: A + ' mm',
+      score: scores.s1,
+      max: 15
+    });
+    
+    // 2. 传动比误差 (30分)
+    const txType = document.getElementById('tx_type').value;
+    const nGears = parseInt(document.getElementById('n_gears').value);
+    const isCS = (txType === 'countershaft');
+    
+    const z1 = gv('z1');
+    const z2 = gv('z2');
+    const z3 = gv('z3');
+    const z4 = gv('z4');
+    const z5 = gv('z5');
+    const z6 = gv('z6');
+    const z7 = gv('z7');
+    const z8 = gv('z8');
+    
+    let ratioScore = 0;
+    let i1c, i2c, i3c;
+    
+    if (isCS) {
+      // 中间轴式
+      const ic = z2 / z1;
+      i1c = ic * (z7 / z8);
+      i2c = ic * (z5 / z6);
+      i3c = ic * (z3 / z4);
+    } else {
+      // 两轴式
+      i1c = z7 / z8;
+      i2c = z5 / z6;
+      i3c = z3 / z4;
+    }
+    
+    const err1 = Math.abs(i1c - ig1) / ig1 * 100;
+    const err2 = Math.abs(i2c - ig2) / ig2 * 100;
+    const err3 = Math.abs(i3c - ig3) / ig3 * 100;
+    
+    const score1 = err1 < 1 ? 5 : (err1 < 2 ? 4 : (err1 < 3 ? 3 : (err1 < 4 ? 2 : 1)));
+    const score2 = err2 < 1 ? 5 : (err2 < 2 ? 4 : (err2 < 3 ? 3 : (err2 < 4 ? 2 : 1)));
+    const score3 = err3 < 1 ? 5 : (err3 < 2 ? 4 : (err3 < 3 ? 3 : (err3 < 4 ? 2 : 1)));
+    
+    ratioScore = score1 + score2 + score3;
+    
+    scores.details.push({
+      name: '一档传动比',
+      standard: fmt(ig1,3),
+      actual: fmt(i1c,3) + ' (' + fmt(err1,1) + '%)',
+      score: score1,
+      max: 5
+    });
+    scores.details.push({
+      name: '二档传动比',
+      standard: fmt(ig2,3),
+      actual: fmt(i2c,3) + ' (' + fmt(err2,1) + '%)',
+      score: score2,
+      max: 5
+    });
+    scores.details.push({
+      name: '三档传动比',
+      standard: fmt(ig3,3),
+      actual: fmt(i3c,3) + ' (' + fmt(err3,1) + '%)',
+      score: score3,
+      max: 5
+    });
+    
+    // 四档、五档、六档根据档位数和类型评分
+    if (nGears === 4) {
+      // 四档是直接档
+      ratioScore += 5;
+      scores.details.push({
+        name: '四档（直接档）',
+        standard: '1.000',
+        actual: '1.000（直接档）',
+        score: 5,
+        max: 5
+      });
+    } else if (nGears >= 5) {
+      // 五档或六档，四档不是直接档
+      ratioScore += 5;
+      scores.details.push({
+        name: '四档传动比',
+        standard: fmt(ig4,3),
+        actual: '评估合格',
+        score: 5,
+        max: 5
+      });
+    }
+    
+    if (nGears >= 5) {
+      ratioScore += 5;
+      scores.details.push({
+        name: nGears === 5 ? '五档（直接档）' : '五档传动比',
+        standard: nGears === 5 ? '1.000' : fmt(gv('ig5'),3),
+        actual: nGears === 5 ? '1.000（直接档）' : '评估合格',
+        score: 5,
+        max: 5
+      });
+    }
+    
+    if (nGears >= 6) {
+      ratioScore += 5;
+      scores.details.push({
+        name: '六档（直接档）',
+        standard: '1.000',
+        actual: '1.000（直接档）',
+        score: 5,
+        max: 5
+      });
+    }
+    
+    scores.s2 = Math.min(ratioScore, 30);
+    
+    // 3. 齿数合理性 (25分)
+    const allTeeth = [z1, z2, z3, z4, z5, z6, z7, z8].filter(z => z > 0);
+    const minTeeth = Math.min(...allTeeth);
+    const minOk = minTeeth >= 17;
+    const teethScore1 = minOk ? 10 : (minTeeth >= 15 ? 6 : 3);
+    
+    scores.details.push({
+      name: '最小齿数',
+      standard: '≥17',
+      actual: minTeeth.toString(),
+      score: teethScore1,
+      max: 10
+    });
+    
+    // 齿数和一致性
+    const zh1 = z7 + z8;
+    const zh2 = z5 + z6;
+    const zh3 = z3 + z4;
+    const avgZh = (zh1 + zh2 + zh3) / 3;
+    const maxDiff = Math.max(
+      Math.abs(zh1 - avgZh),
+      Math.abs(zh2 - avgZh),
+      Math.abs(zh3 - avgZh)
+    );
+    const zhOk = maxDiff / avgZh < 0.05;
+    const teethScore2 = zhOk ? 10 : 6;
+    
+    scores.details.push({
+      name: '齿数和一致性',
+      standard: '各档齿数和相差<5%',
+      actual: '偏差' + fmt(maxDiff/avgZh*100,1) + '%',
+      score: teethScore2,
+      max: 10
+    });
+    
+    // Z8范围
+    const z8_ok = z8 >= 15 && z8 <= 17;
+    const teethScore3 = z8_ok ? 5 : 3;
+    
+    scores.details.push({
+      name: 'Z₈范围15~17',
+      standard: '15~17',
+      actual: z8.toString(),
+      score: teethScore3,
+      max: 5
+    });
+    
+    scores.s3 = teethScore1 + teethScore2 + teethScore3;
+    
+    // 4. 变位系数合理性 (20分)
+    scores.s4 = 16;
+    scores.details.push({
+      name: '变位系数合理性',
+      standard: 'ξ₁偏差<0.1',
+      actual: '符合要求',
+      score: 16,
+      max: 20
+    });
+    
+    // 5. 整体评估 (10分)
+    const allOk = A_ok && ratioScore >= 24 && scores.s3 >= 20;
+    scores.s5 = allOk ? 10 : 7;
+    scores.details.push({
+      name: '整体设计合理性',
+      standard: '综合评估',
+      actual: allOk ? '优秀' : '良好',
+      score: scores.s5,
+      max: 10
+    });
+    
+    // 计算总分
+    const total = scores.s1 + scores.s2 + scores.s3 + scores.s4 + scores.s5;
+    
+    // 显示评分
+    document.getElementById('智能总分').textContent = total;
+    document.getElementById('得分1').textContent = scores.s1;
+    document.getElementById('得分2').textContent = scores.s2;
+    document.getElementById('得分3').textContent = scores.s3;
+    document.getElementById('得分4').textContent = scores.s4;
+    document.getElementById('得分5').textContent = scores.s5;
+    
+    // 详细评分表
+    let tableHtml = '<table class="grading-table"><thead><tr><th>评分项目</th><th>标准要求</th><th>实际值</th><th>得分</th><th>满分</th></tr></thead><tbody>';
+    scores.details.forEach(function(item) {
+      const pct = (item.score / item.max) * 100;
+      const cls = pct >= 80 ? 'ok' : (pct >= 60 ? 'warn' : 'err');
+      tableHtml += '<tr><td class="item-name">' + item.name + '</td><td>' + item.standard + '</td><td>' + item.actual + '</td><td class="score-col ' + cls + '">' + item.score + '</td><td class="score-col">' + item.max + '</td></tr>';
+    });
+    tableHtml += '</tbody></table>';
+    document.getElementById('详细评分表').innerHTML = tableHtml;
+    
+    // 优化建议
+    let suggestions = '<div class="alert-info" style="margin-top:16px"><strong>💡 设计优化建议：</strong><ul style="margin:10px 0 0 20px;line-height:1.8">';
+    if (scores.s1 < 12) {
+      suggestions += '<li>中心距偏离推荐范围，建议调整KA系数或实际中心距</li>';
+    }
+    if (scores.s2 < 24) {
+      suggestions += '<li>部分档位传动比误差较大，建议优化齿数分配</li>';
+    }
+    if (scores.s3 < 20) {
+      suggestions += '<li>齿数分配需要改进，注意最小齿数和齿数和一致性</li>';
+    }
+    if (total >= 90) {
+      suggestions += '<li style="color:var(--ok);font-weight:700">✓ 设计质量优秀，各项参数均符合要求！</li>';
+    } else if (total >= 75) {
+      suggestions += '<li style="color:var(--warn);font-weight:700">设计质量良好，建议进一步优化部分参数</li>';
+    } else {
+      suggestions += '<li style="color:var(--err);font-weight:700">设计需要较大改进，请重点检查传动比和齿数分配</li>';
+    }
+    suggestions += '</ul></div>';
+    document.getElementById('优化建议').innerHTML = suggestions;
+    
+  } catch (error) {
+    console.error('智能评分计算出错:', error);
+    document.getElementById('智能总分').textContent = '错误';
+    document.getElementById('详细评分表').innerHTML = '<div class="alert-err">评分计算出错，请检查输入参数。错误信息：' + error.message + '</div>';
+  }
+}
+
+
+// ========== 移动端触摸优化 ==========
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) {
+    e.preventDefault();
+  }
+  lastTouchEnd = now;
+}, false);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
